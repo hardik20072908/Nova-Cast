@@ -8,7 +8,7 @@ export function testAudioFix() {
   
   const perms = getPocoPermissionCommands();
   assert(perms.some(cmd => cmd.includes('RECORD_AUDIO')), 'Must configure RECORD_AUDIO permission');
-  assert(perms.some(cmd => cmd.includes('CAPTURE_AUDIO_OUTPUT')), 'Must configure CAPTURE_AUDIO_OUTPUT');
+  assert(perms.some(cmd => cmd.includes('com.android.shell')), 'Must target com.android.shell');
   console.log('✓ Audio Fix module test passed');
 }
 

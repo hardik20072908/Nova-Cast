@@ -20,9 +20,9 @@ echo [1/3] Checking connected devices...
 echo.
 
 echo [2/3] Granting audio recording and playback capture permissions...
-"%ADB%" shell cmd appops set com.genymobile.scrcpy RECORD_AUDIO allow
-"%ADB%" shell pm grant com.genymobile.scrcpy android.permission.RECORD_AUDIO
-"%ADB%" shell cmd appops set com.genymobile.scrcpy CAPTURE_AUDIO_OUTPUT allow
+"%ADB%" shell cmd appops set com.android.shell RECORD_AUDIO allow
+"%ADB%" shell pm grant com.android.shell android.permission.RECORD_AUDIO
+"%ADB%" shell cmd appops set 2000 RECORD_AUDIO allow
 echo [Done] Permissions updated.
 echo.
 
