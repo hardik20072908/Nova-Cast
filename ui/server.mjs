@@ -1,0 +1,182 @@
+import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn, execSync } from 'node:child_process';
+import { getGamingAudioArgs, applyPocoAudioFix, getHyperOSChecklist } from '../lib/audio-fix.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const rootDir = join(__dirname, '..');
+const uiDir = __dirname;
+const engineDir = join(rootDir, 'engine');
+
+let activeMirrorProcess = null;
+
+export function getAdbDevices() {
+  const adbBin = existsSync(join(engineDir, 'adb.exe')) ? join(engineDir, 'adb.exe') : 'adb';
+  try {
+    const raw = execSync(`"${adbBin}" devices -l`, { encoding: 'utf8', timeout: 4000 });
+    const lines = raw.trim().split('\n').slice(1);
+    const devices = [];
+    for (const line of lines) {
+      const parts = line.trim().split(/\s+/);
+      if (parts.length >= 2 && parts[1] === 'device') {
+        const serial = parts[0];
+        const modelMatch = line.match(/model:(\S+)/);
+        const deviceMatch = line.match(/device:(\S+)/);
+        const model = modelMatch ? modelMatch[1].replace(/_/g, ' ') : (deviceMatch ? deviceMatch[1] : 'Android Device');
+        const isPoco = /poco|2311drk|xiaomi/i.test(line);
+        devices.push({
+          serial,
+          model,
+          isPoco,
+          raw: line
+        });
+      }
+    }
+    return devices;
+  } catch (err) {
+    return [];
+  }
+}
+
+export async function handleApiRequest(req, res) {
+  const url = new URL(req.url, `http://${req.headers?.host || 'localhost'}`);
+  const method = req.method;
+
+  if (url.pathname === '/api/status' && method === 'GET') {
+    const devices = getAdbDevices();
+    const hasPoco = devices.some(d => d.isPoco);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      app: 'Nova Cast',
+      version: '1.0.0',
+      running: activeMirrorProcess !== null && !activeMirrorProcess.killed,
+      devices,
+      detectedPoco: hasPoco,
+      gamingAudioFix: true,
+      checklist: getHyperOSChecklist()
+    }));
+    return true;
+  }
+
+  if (url.pathname === '/api/devices' && method === 'GET') {
+    const devices = getAdbDevices();
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ devices }));
+    return true;
+  }
+
+  if (url.pathname === '/api/fix-poco' && method === 'POST') {
+    const adbBin = existsSync(join(engineDir, 'adb.exe')) ? join(engineDir, 'adb.exe') : 'adb';
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        const result = applyPocoAudioFix(adbBin, parsed.serial || '');
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(result));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return true;
+  }
+
+  if (url.pathname === '/api/launch' && method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const config = body ? JSON.parse(body) : {};
+        const launcherBat = join(rootDir, 'bin', 'nova-cast.bat');
+        const customArgs = getGamingAudioArgs({
+          mode: config.mode || 'hyperos-gaming',
+          fps: config.fps || 120,
+          bitrate: config.bitrate || '16M'
+        });
+
+        if (config.serial) {
+          customArgs.push(`-s`, config.serial);
+        }
+
+        if (activeMirrorProcess && !activeMirrorProcess.killed) {
+          try { activeMirrorProcess.kill(); } catch (e) {}
+        }
+
+        activeMirrorProcess = spawn('cmd.exe', ['/c', launcherBat, ...customArgs], {
+          detached: true,
+          stdio: 'ignore'
+        });
+        activeMirrorProcess.unref();
+
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, message: 'Nova Cast launched', args: customArgs }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return true;
+  }
+
+  if (url.pathname === '/api/stop' && method === 'POST') {
+    if (activeMirrorProcess && !activeMirrorProcess.killed) {
+      try {
+        activeMirrorProcess.kill();
+      } catch (e) {}
+      activeMirrorProcess = null;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, message: 'Nova Cast stopped' }));
+    return true;
+  }
+
+  return false;
+}
+
+export function startServer(port = 8920) {
+  const server = createServer(async (req, res) => {
+    // Handle API
+    if (req.url.startsWith('/api/')) {
+      const handled = await handleApiRequest(req, res);
+      if (handled) return;
+    }
+
+    // Static files
+    let filePath = join(uiDir, req.url === '/' ? 'index.html' : req.url);
+    if (!existsSync(filePath)) {
+      filePath = join(uiDir, 'index.html');
+    }
+
+    const ext = filePath.split('.').pop();
+    const mimeTypes = {
+      html: 'text/html; charset=utf-8',
+      js: 'text/javascript; charset=utf-8',
+      css: 'text/css; charset=utf-8',
+      json: 'application/json'
+    };
+
+    try {
+      const content = readFileSync(filePath);
+      res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'text/plain' });
+      res.end(content);
+    } catch (err) {
+      res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+
+  server.listen(port, () => {
+    console.log(`[Nova Cast Control Center] Ready at http://localhost:${port}`);
+  });
+
+  return server;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  startServer();
+}

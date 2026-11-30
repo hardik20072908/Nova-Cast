@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova Cast - Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #080B11;
+      --bg-surface: #0F1626;
+      --bg-card: #151F36;
+      --bg-card-hover: #1C2A48;
+      --border: #233354;
+      --border-accent: #00F2FE;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent-cyan: #00F2FE;
+      --accent-indigo: #6366F1;
+      --status-emerald: #10B981;
+      --status-amber: #F59E0B;
+      --status-rose: #F43F5E;
+      --radius: 12px;
+      --shadow-glow: 0 0 24px rgba(0, 242, 254, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: rgba(15, 22, 38, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #00F2FE 0%, #4FACFE 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(0, 242, 254, 0.4);
+    }
+
+    .logo-badge svg {
+      width: 22px;
+      height: 22px;
+      fill: #080B11;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tag {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      background: rgba(0, 242, 254, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 242, 254, 0.3);
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-left: 0.5rem;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      flex: 1;
+    }
+
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-subtitle {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    /* Hero Banner for Poco X6 Pro */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(0, 242, 254, 0.1) 100%);
+      border: 1px solid rgba(0, 242, 254, 0.3);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .hero-info h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #FFF;
+      margin-bottom: 0.25rem;
+    }
+
+    .hero-info p {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9375rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      min-height: 44px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00F2FE 0%, #0284C7 100%);
+      color: #080B11;
+      box-shadow: 0 4px 14px rgba(0, 242, 254, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 20px rgba(0, 242, 254, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--status-rose);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    /* Status indicator */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.3rem 0.75rem;
+      border-radius: 9999px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-online {
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--status-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-online .status-dot {
+      background: var(--status-emerald);
+      box-shadow: 0 0 8px var(--status-emerald);
+    }
+
+    .status-offline {
+      background: rgba(244, 63, 94, 0.12);
+      color: var(--status-rose);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    .status-offline .status-dot {
+      background: var(--status-rose);
+    }
+
+    /* Grid of Presets */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .preset-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .preset-card:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+
+    .preset-card.active {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 242, 254, 0.06);
+      box-shadow: 0 0 16px rgba(0, 242, 254, 0.15);
+    }
+
+    .preset-badge {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--status-emerald);
+      display: inline-block;
+      margin-bottom: 0.5rem;
+    }
+
+    .preset-name {
+      font-weight: 700;
+      font-size: 0.9375rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .preset-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* HyperOS Voice Chat Module */
+    .voice-fix-box {
+      background: rgba(0, 242, 254, 0.04);
+      border: 1px dashed var(--accent-cyan);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .switch-label {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .switch-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Switch toggle */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: var(--border);
+      transition: .3s;
+      border-radius: 26px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-cyan);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+      background-color: #080B11;
+    }
+
+    /* Form controls */
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.375rem;
+    }
+
+    .form-select, .form-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.625rem 0.875rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-select:focus, .form-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    /* Console / Log panel */
+    .console-panel {
+      background: #05070A;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: #A5B4FC;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    /* Checklist list */
+    .check-list {
+      list-style: none;
+    }
+
+    .check-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.8125rem;
+    }
+
+    .check-step {
+      width: 20px;
+      height: 20px;
+      background: rgba(0, 242, 254, 0.15);
+      color: var(--accent-cyan);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.6875rem;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo-badge">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <div style="display: flex; align-items: center;">
+          <span class="brand-title">NOVA CAST</span>
+          <span class="brand-tag">v1.0 Gaming</span>
+        </div>
+        <div style="font-size: 0.6875rem; color: var(--text-muted);">Esports Screen & Voice Mirroring</div>
+      </div>
+    </div>
+
+    <div id="connectionStatus" class="status-badge status-offline">
+      <span class="status-dot"></span>
+      <span id="statusText">Scanning Devices...</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <main>
+      <!-- Hero Banner -->
+      <div class="hero-banner">
+        <div class="hero-info">
+          <h2>Poco X6 Pro Esports Profile</h2>
+          <p>Xiaomi HyperOS • Dimensity 8300 Ultra • 120Hz Low-Latency Sync</p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+          <button id="btnFixPoco" class="btn btn-secondary" title="Applies ADB permissions for background audio">
+            ⚡ Apply Audio Fix
+          </button>
+          <button id="btnLaunch" class="btn btn-primary">
+            ▶ Start Nova Cast
+          </button>
+          <button id="btnStop" class="btn btn-danger" style="display: none;">
+            ⏹ Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Performance Presets</div>
+            <div class="card-subtitle">Optimized video and audio capture settings</div>
+          </div>
+        </div>
+
+        <div class="presets-grid">
+          <div class="preset-card active" data-preset="esports">
+            <span class="preset-badge">RECOMMENDED</span>
+            <div class="preset-name">120Hz Esports Gaming</div>
+            <div class="preset-desc">1080p, 120 FPS, 16 Mbps, In-Game + Voice Chat Audio</div>
+          </div>
+          <div class="preset-card" data-preset="balanced">
+            <div class="preset-name">60Hz Balanced</div>
+            <div class="preset-desc">1080p, 60 FPS, 12 Mbps, Standard Audio Playback</div>
+          </div>
+          <div class="preset-card" data-preset="ultra">
+            <div class="preset-name">Ultra Quality</div>
+            <div class="preset-desc">Original Res, 60 FPS, 24 Mbps, High-fidelity Stream</div>
+          </div>
+        </div>
+
+        <!-- HyperOS Voice Chat Module -->
+        <div class="voice-fix-box">
+          <div class="switch-row">
+            <div>
+              <div class="switch-label">HyperOS Gaming Voice Mode (In-Game + Teammate + Mic)</div>
+              <div class="switch-hint">Prevents audio cutoff when you toggle the in-game microphone (BGMI, PUBG, Free Fire, COD)</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="voiceModeToggle" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div style="font-size: 0.75rem; color: #38BDF8; display: flex; align-items: center; gap: 0.35rem;">
+            ✓ Uses dual-stream capture (--audio-source=playback --audio-dup) with privileged ADB submix permissions.
+          </div>
+        </div>
+
+        <!-- Tuning parameters -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="fpsSelect">Refresh Rate</label>
+            <select id="fpsSelect" class="form-select">
+              <option value="120" selected>120 FPS (Poco X6 Pro)</option>
+              <option value="90">90 FPS</option>
+              <option value="60">60 FPS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="bitrateSelect">Video Bitrate</label>
+            <select id="bitrateSelect" class="form-select">
+              <option value="16M" selected>16 Mbps (High Action)</option>
+              <option value="12M">12 Mbps (Standard)</option>
+              <option value="24M">24 Mbps (Ultra)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="audioSourceSelect">Audio Capture Source</label>
+            <select id="audioSourceSelect" class="form-select">
+              <option value="hyperos-gaming" selected>Gaming Voice (Playback + Dup)</option>
+              <option value="standard">Standard Output</option>
+              <option value="mic-forward">Microphone Only</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Activity Log -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 0.75rem;">Activity Console</div>
+        <div id="consoleLog" class="console-panel">
+          [Nova Cast] Control Center initialized.<br>
+          [Nova Cast] Ready to mirror and capture mobile audio.
+        </div>
+      </div>
+    </main>
+
+    <!-- Sidebar: Device details & HyperOS Checklist -->
+    <aside>
+      <div class="card">
+        <div class="card-title">Target Device</div>
+        <div class="card-subtitle" style="margin-bottom: 1rem;">Detected ADB hardware</div>
+        
+        <div class="form-group">
+          <label class="form-label" for="deviceSelect">Active Device</label>
+          <select id="deviceSelect" class="form-select">
+            <option value="">Searching for devices...</option>
+          </select>
+        </div>
+
+        <div id="pocoBadge" style="display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 0.75rem; font-size: 0.8125rem; color: var(--status-emerald); margin-bottom: 1rem;">
+          ✓ Poco X6 Pro Identified. HyperOS audio fix ready.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">HyperOS Gaming Guide</div>
+        <div class="card-subtitle" style="margin-bottom: 1rem;">Settings to ensure 0-drop audio</div>
+
+        <ul class="check-list">
+          <li class="check-item">
+            <div class="check-step">1</div>
+            <div>
+              <strong>Turn Off Voice Changer</strong>
+              <div style="color: var(--text-muted); font-size: 0.75rem;">In Game Turbo sidebar, turn voice changer OFF to prevent audio hijacking.</div>
+            </div>
+          </li>
+          <li class="check-item">
+            <div class="check-step">2</div>
+            <div>
+              <strong>USB Debugging (Security)</strong>
+              <div style="color: var(--text-muted); font-size: 0.75rem;">Enable in Developer Options to allow background audio permissions.</div>
+            </div>
+          </li>
+          <li class="check-item">
+            <div class="check-step">3</div>
+            <div>
+              <strong>Plug Headphones to PC</strong>
+              <div style="color: var(--text-muted); font-size: 0.75rem;">Stream game audio + teammate voice into OBS or PC headset with 0ms latency.</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
