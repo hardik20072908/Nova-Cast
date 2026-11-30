@@ -1,0 +1,23 @@
+{
+  "name": "nova-cast",
+  "version": "1.0.0",
+  "description": "Nova Cast - High-performance screen mirroring and mobile gaming audio capture for Windows",
+  "type": "module",
+  "main": "ui/server.mjs",
+  "scripts": {
+    "start": "node ui/server.mjs",
+    "test": "node test/test-engine.mjs && node test/test-audio-fix.mjs && node test/test-ui-server.mjs && node test/test-e2e.mjs",
+    "setup:engine": "node bin/setup-engine.mjs"
+  },
+  "keywords": [
+    "scrcpy",
+    "nova-cast",
+    "screen-mirroring",
+    "android",
+    "hyperos",
+    "poco-x6-pro",
+    "audio-capture"
+  ],
+  "author": "Nova Cast Team",
+  "license": "Apache-2.0"
+}
