@@ -1,0 +1,27 @@
+import assert from 'node:assert';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const rootDir = join(__dirname, '..');
+
+export function testE2E() {
+  const launcherPath = join(rootDir, 'nova-cast-launcher.bat');
+  assert(existsSync(launcherPath), 'Main launcher must exist');
+  
+  const launcher = readFileSync(launcherPath, 'utf8');
+  assert(launcher.includes('Nova Cast'), 'Launcher must contain Nova Cast title');
+  
+  const readmePath = join(rootDir, 'README.md');
+  assert(existsSync(readmePath), 'Documentation must exist');
+  
+  const readme = readFileSync(readmePath, 'utf8');
+  assert(readme.includes('Poco X6 Pro'), 'README must provide Poco X6 Pro setup instructions');
+  assert(readme.includes('voice chat'), 'README must document voice chat fix');
+  
+  console.log('✓ E2E launcher and documentation verification passed');
+}
+
+testE2E();
