@@ -92,29 +92,52 @@ export async function handleApiRequest(req, res) {
     req.on('end', () => {
       try {
         const config = body ? JSON.parse(body) : {};
-        const launcherBat = join(rootDir, 'bin', 'nova-cast.bat');
+        const engineDir2 = join(rootDir, 'engine');
+        const exePath = existsSync(join(engineDir2, 'nova-cast.exe'))
+          ? join(engineDir2, 'nova-cast.exe')
+          : join(engineDir2, 'scrcpy.exe');
+
         const customArgs = getGamingAudioArgs({
           mode: config.mode || 'hyperos-gaming',
           fps: config.fps || 120,
           bitrate: config.bitrate || '16M'
         });
 
+        // scrcpy needs --window-title without spaces causing arg split issues
+        const windowTitle = 'Nova Cast';
+        const finalArgs = [
+          `--window-title=${windowTitle}`,
+          '--window-width=720',
+          ...customArgs
+        ];
+
         if (config.serial) {
-          customArgs.push(`-s`, config.serial);
+          finalArgs.push('-s', config.serial);
         }
 
         if (activeMirrorProcess && !activeMirrorProcess.killed) {
           try { activeMirrorProcess.kill(); } catch (e) {}
         }
 
-        activeMirrorProcess = spawn('cmd.exe', ['/c', launcherBat, ...customArgs], {
-          detached: true,
+        // Must run from engine dir so scrcpy finds scrcpy-server
+        activeMirrorProcess = spawn(exePath, finalArgs, {
+          cwd: engineDir2,
+          detached: false,
           stdio: 'ignore'
         });
-        activeMirrorProcess.unref();
+
+        activeMirrorProcess.on('error', (err) => {
+          console.error('[Nova Cast] Launch error:', err.message);
+          activeMirrorProcess = null;
+        });
+
+        activeMirrorProcess.on('exit', (code) => {
+          console.log(`[Nova Cast] Process exited with code ${code}`);
+          activeMirrorProcess = null;
+        });
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, message: 'Nova Cast launched', args: customArgs }));
+        res.end(JSON.stringify({ success: true, message: 'Nova Cast launched', args: finalArgs }));
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));

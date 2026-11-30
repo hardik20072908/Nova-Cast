@@ -32,7 +32,8 @@ if "%CHOICE%"=="1" (
 
 if "%CHOICE%"=="2" (
     echo [Nova Cast] Launching 120Hz Esports Mode with HyperOS Voice Chat Fix...
-    call "%SCRIPT_DIR%\nova-cast.bat" --max-fps=120 --video-bit-rate=16M --audio-source=playback --audio-dup --audio-buffer=50
+    cd /d "%ROOT_DIR%\engine"
+    nova-cast.exe --window-title=NovaCast --window-width=720 --max-fps=120 --video-bit-rate=16M --audio-source=playback --audio-dup --audio-buffer=50
     goto end
 )
 
