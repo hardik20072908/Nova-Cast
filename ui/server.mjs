@@ -108,6 +108,9 @@ export async function handleApiRequest(req, res) {
         const finalArgs = [
           `--window-title=${windowTitle}`,
           '--window-width=720',
+          '--window-x=50',
+          '--window-y=50',
+          '--always-on-top',
           ...customArgs
         ];
 
