@@ -604,6 +604,41 @@
         <div id="pocoBadge" style="display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 0.75rem; font-size: 0.8125rem; color: var(--status-emerald); margin-bottom: 1rem;">
           ✓ Poco X6 Pro Identified. HyperOS audio fix ready.
         </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 0.5rem;">
+          <div style="font-size: 0.875rem; font-weight: 700; margin-bottom: 0.25rem;">Wireless Cast (Wi-Fi)</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+            Switch USB to Wi-Fi in 1 click, or connect via IP:Port.
+          </div>
+
+          <button id="btnWirelessAuto" class="btn btn-secondary" style="width: 100%; margin-bottom: 0.75rem; font-size: 0.8125rem;">
+            📶 Enable Wi-Fi from USB (1-Click)
+          </button>
+
+          <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <input id="wirelessEndpoint" class="form-input" type="text" placeholder="192.168.1.42:5555" aria-label="Wireless IP and Port">
+            <button id="btnWirelessConnect" class="btn btn-secondary" style="padding: 0.5rem 0.875rem; font-size: 0.8125rem; white-space: nowrap;">
+              Connect
+            </button>
+          </div>
+
+          <button id="btnWirelessDisconnect" class="btn btn-danger" style="display: none; width: 100%; margin-bottom: 0.75rem; font-size: 0.8125rem;">
+            Disconnect Wi-Fi Device
+          </button>
+
+          <details style="font-size: 0.75rem; color: var(--text-muted);">
+            <summary style="cursor: pointer; color: var(--accent-cyan); font-weight: 600;">No USB? Pair via Wireless Debugging</summary>
+            <div style="margin-top: 0.625rem; display: flex; flex-direction: column; gap: 0.5rem;">
+              <input id="pairEndpoint" class="form-input" type="text" placeholder="Pairing IP:Port (e.g. 192.168.1.42:37891)" aria-label="Pairing IP and Port">
+              <div style="display: flex; gap: 0.5rem;">
+                <input id="pairCode" class="form-input" type="text" placeholder="6-digit pairing code" aria-label="Pairing Code">
+                <button id="btnWirelessPair" class="btn btn-secondary" style="padding: 0.5rem 0.875rem; font-size: 0.8125rem;">
+                  Pair
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
       </div>
 
       <div class="card">

@@ -4,6 +4,12 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, execSync } from 'node:child_process';
 import { getGamingAudioArgs, applyPocoAudioFix, getHyperOSChecklist } from '../lib/audio-fix.mjs';
+import {
+  enableWirelessFromUsb,
+  connectWirelessDevice,
+  pairWirelessDevice,
+  disconnectWirelessDevice
+} from '../lib/wireless.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -13,8 +19,33 @@ const engineDir = join(rootDir, 'engine');
 
 let activeMirrorProcess = null;
 
+function getAdbBin() {
+  return existsSync(join(engineDir, 'adb.exe')) ? join(engineDir, 'adb.exe') : 'adb';
+}
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      if (!body) return resolve({});
+      try {
+        resolve(JSON.parse(body));
+      } catch {
+        reject(new Error('Invalid JSON request body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
 export function getAdbDevices() {
-  const adbBin = existsSync(join(engineDir, 'adb.exe')) ? join(engineDir, 'adb.exe') : 'adb';
+  const adbBin = getAdbBin();
   try {
     const raw = execSync(`"${adbBin}" devices -l`, { encoding: 'utf8', timeout: 4000 });
     const lines = raw.trim().split('\n').slice(1);
@@ -27,10 +58,12 @@ export function getAdbDevices() {
         const deviceMatch = line.match(/device:(\S+)/);
         const model = modelMatch ? modelMatch[1].replace(/_/g, ' ') : (deviceMatch ? deviceMatch[1] : 'Android Device');
         const isPoco = /poco|2311drk|xiaomi/i.test(line);
+        const isWireless = /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(serial);
         devices.push({
           serial,
           model,
           isPoco,
+          isWireless,
           raw: line
         });
       }
@@ -156,8 +189,43 @@ export async function handleApiRequest(req, res) {
       } catch (e) {}
       activeMirrorProcess = null;
     }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ success: true, message: 'Nova Cast stopped' }));
+    sendJson(res, 200, { success: true, message: 'Nova Cast stopped' });
+    return true;
+  }
+
+  if (url.pathname === '/api/wireless/connect' && method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const adbBin = getAdbBin();
+      const result = body.endpoint
+        ? connectWirelessDevice(adbBin, body.endpoint)
+        : await enableWirelessFromUsb(adbBin, body.serial || '');
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 400, { success: false, error: err.message });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/wireless/pair' && method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const result = pairWirelessDevice(getAdbBin(), body.endpoint, body.code);
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 400, { success: false, error: err.message });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/wireless/disconnect' && method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const result = disconnectWirelessDevice(getAdbBin(), body.endpoint);
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 400, { success: false, error: err.message });
+    }
     return true;
   }
 

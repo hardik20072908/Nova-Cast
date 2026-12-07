@@ -13,6 +13,13 @@ const bitrateSelect = document.getElementById('bitrateSelect');
 const audioSourceSelect = document.getElementById('audioSourceSelect');
 const consoleLog = document.getElementById('consoleLog');
 const presetCards = document.querySelectorAll('.preset-card');
+const btnWirelessAuto = document.getElementById('btnWirelessAuto');
+const btnWirelessConnect = document.getElementById('btnWirelessConnect');
+const btnWirelessDisconnect = document.getElementById('btnWirelessDisconnect');
+const btnWirelessPair = document.getElementById('btnWirelessPair');
+const wirelessEndpoint = document.getElementById('wirelessEndpoint');
+const pairEndpoint = document.getElementById('pairEndpoint');
+const pairCode = document.getElementById('pairCode');
 
 function log(message) {
   const line = document.createElement('div');
@@ -74,13 +81,23 @@ async function refreshStatus() {
       connectionStatus.className = 'status-badge status-online';
       statusText.textContent = `${data.devices.length} Device Connected`;
 
+      const previousSerial = deviceSelect.value;
       deviceSelect.innerHTML = '';
       data.devices.forEach(dev => {
         const opt = document.createElement('option');
         opt.value = dev.serial;
-        opt.textContent = `${dev.model} (${dev.serial})${dev.isPoco ? ' - Poco X6 Pro' : ''}`;
+        const transport = dev.isWireless ? 'Wi-Fi' : 'USB';
+        opt.textContent = `[${transport}] ${dev.model} (${dev.serial})${dev.isPoco ? ' - Poco X6 Pro' : ''}`;
+        opt.dataset.wireless = dev.isWireless ? '1' : '0';
         deviceSelect.appendChild(opt);
       });
+
+      if (previousSerial && data.devices.some(d => d.serial === previousSerial)) {
+        deviceSelect.value = previousSerial;
+      }
+
+      const selectedOpt = deviceSelect.selectedOptions[0];
+      btnWirelessDisconnect.style.display = (selectedOpt && selectedOpt.dataset.wireless === '1') ? 'inline-flex' : 'none';
 
       if (data.detectedPoco) {
         pocoBadge.style.display = 'block';
@@ -92,6 +109,7 @@ async function refreshStatus() {
       statusText.textContent = 'No Device Detected (Plug via USB)';
       deviceSelect.innerHTML = '<option value="">No device found</option>';
       pocoBadge.style.display = 'none';
+      btnWirelessDisconnect.style.display = 'none';
     }
 
     if (data.running) {
@@ -167,6 +185,88 @@ btnStop.addEventListener('click', async () => {
     btnStop.style.display = 'none';
   } catch (err) {
     log(`Error stopping: ${err.message}`);
+  }
+});
+
+deviceSelect.addEventListener('change', () => {
+  const selectedOpt = deviceSelect.selectedOptions[0];
+  btnWirelessDisconnect.style.display = (selectedOpt && selectedOpt.dataset.wireless === '1') ? 'inline-flex' : 'none';
+});
+
+async function postWireless(path, payload, pendingMsg) {
+  log(pendingMsg);
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
+btnWirelessAuto.addEventListener('click', async () => {
+  try {
+    const result = await postWireless('/api/wireless/connect', { serial: deviceSelect.value }, 'Switching USB device to Wi-Fi (TCP/IP 5555)...');
+    if (result.success) {
+      wirelessEndpoint.value = result.endpoint;
+      log(`<span style="color: #10B981;">✓ Wireless Cast connected at ${result.endpoint}! You can now unplug the USB cable.</span>`);
+      await refreshStatus();
+      deviceSelect.value = result.endpoint;
+    } else {
+      log(`<span style="color: #F43F5E;">Wireless setup failed: ${result.error || result.output}</span>`);
+    }
+  } catch (err) {
+    log(`<span style="color: #F43F5E;">Wireless error: ${err.message}</span>`);
+  }
+});
+
+btnWirelessConnect.addEventListener('click', async () => {
+  const endpoint = wirelessEndpoint.value.trim();
+  if (!endpoint) {
+    log(`<span style="color: #F59E0B;">Enter phone IP:Port first (e.g. 192.168.1.42:5555).</span>`);
+    return;
+  }
+  try {
+    const result = await postWireless('/api/wireless/connect', { endpoint }, `Connecting wirelessly to ${endpoint}...`);
+    if (result.success) {
+      log(`<span style="color: #10B981;">✓ Connected wirelessly to ${result.endpoint}! Click Start Nova Cast.</span>`);
+      await refreshStatus();
+      deviceSelect.value = result.endpoint;
+    } else {
+      log(`<span style="color: #F43F5E;">Connection failed: ${result.error || result.output}</span>`);
+    }
+  } catch (err) {
+    log(`<span style="color: #F43F5E;">Connection error: ${err.message}</span>`);
+  }
+});
+
+btnWirelessPair.addEventListener('click', async () => {
+  const endpoint = pairEndpoint.value.trim();
+  const code = pairCode.value.trim();
+  if (!endpoint || !code) {
+    log(`<span style="color: #F59E0B;">Enter both Pairing IP:Port and 6-digit code.</span>`);
+    return;
+  }
+  try {
+    const result = await postWireless('/api/wireless/pair', { endpoint, code }, `Pairing with ${endpoint}...`);
+    if (result.success) {
+      log(`<span style="color: #10B981;">✓ Paired! Now enter the Wireless Debugging main IP:Port above and click Connect.</span>`);
+    } else {
+      log(`<span style="color: #F43F5E;">Pairing failed: ${result.error || result.output}</span>`);
+    }
+  } catch (err) {
+    log(`<span style="color: #F43F5E;">Pairing error: ${err.message}</span>`);
+  }
+});
+
+btnWirelessDisconnect.addEventListener('click', async () => {
+  const endpoint = deviceSelect.value;
+  if (!endpoint) return;
+  try {
+    await postWireless('/api/wireless/disconnect', { endpoint }, `Disconnecting ${endpoint}...`);
+    log(`Disconnected ${endpoint}.`);
+    await refreshStatus();
+  } catch (err) {
+    log(`<span style="color: #F43F5E;">Disconnect error: ${err.message}</span>`);
   }
 });
 

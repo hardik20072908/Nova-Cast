@@ -17,10 +17,11 @@ echo   [1] Open Nova Cast Control Center (Modern Web Dashboard)
 echo   [2] Quick Launch 120Hz Esports Mode (In-Game + Voice Chat)
 echo   [3] Apply Poco X6 Pro HyperOS Audio Permission Fix
 echo   [4] Quick Launch Standard Mirroring
-echo   [5] Exit
+echo   [5] Wireless Cast (120Hz Esports over Wi-Fi)
+echo   [6] Exit
 echo.
 
-set /p CHOICE="Select [1-5] (Default: 1): "
+set /p CHOICE="Select [1-6] (Default: 1): "
 if "%CHOICE%"=="" set CHOICE=1
 
 if "%CHOICE%"=="1" (
@@ -45,6 +46,13 @@ if "%CHOICE%"=="3" (
 if "%CHOICE%"=="4" (
     echo [Nova Cast] Launching Standard Mirroring...
     call "%SCRIPT_DIR%\nova-cast.bat"
+    goto end
+)
+
+if "%CHOICE%"=="5" (
+    echo [Nova Cast] Launching Wireless Cast over Wi-Fi...
+    cd /d "%ROOT_DIR%\engine"
+    nova-cast.exe --tcpip --window-title=NovaCast --window-width=720 --window-x=50 --window-y=50 --always-on-top --max-fps=120 --video-bit-rate=16M --audio-source=playback --audio-dup --audio-buffer=50
     goto end
 )
 
