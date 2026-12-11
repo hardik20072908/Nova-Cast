@@ -2,7 +2,7 @@
 
 **An App By Hardik**
 
-Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mirroring and audio streaming,(https://github.com/Genymobile/scrcpy) with a redesigned Light/Dark control deck, 1-click Wireless Cast, Sound On/Off toggle, and an automated **Xiaomi HyperOS / In-Game Voice Chat Audio Fix**.
+Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mirroring and audio streaming, with a Light/Dark control deck, 1-click Wireless Cast, Sound On/Off toggle, and an automated **Xiaomi HyperOS / In-Game Voice Chat Audio Fix**.
 
 ---
 
@@ -45,7 +45,7 @@ Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mir
 
 ---
 
-## Poco X6 Pro / Xiaomi HyperOS Checklist
+## Xiaomi HyperOS Checklist
 
 1. Enable **USB debugging**, **Install via USB**, and **USB debugging (Security settings)** in **Developer options**.
 2. In-game **Game Turbo** sidebar → turn **Voice Changer OFF** (it hijacks the audio submix).
