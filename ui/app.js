@@ -111,6 +111,9 @@ function updateSummary() {
 audioEnabledToggle.addEventListener('change', () => {
   log(audioEnabledToggle.checked ? 'Sound forwarding ON.' : 'Sound forwarding OFF (screen-only mode).');
   updateSummary();
+  if (!btnStop.classList.contains('hidden')) {
+    launchMirroring();
+  }
 });
 
 presetCards.forEach(card => {
@@ -229,7 +232,7 @@ btnFixPoco.addEventListener('click', async () => {
   }
 });
 
-btnLaunch.addEventListener('click', async () => {
+async function launchMirroring() {
   const serial = deviceSelect.value;
   const fps = parseInt(fpsSelect.value, 10);
   const bitrate = bitrateSelect.value;
@@ -245,7 +248,10 @@ btnLaunch.addEventListener('click', async () => {
     });
     const result = await res.json();
     if (result.success) {
-      log('<span style="color:#22C55E;">Mirroring active — check the Nova Cast display window.</span>', 'Mirroring active.');
+      log(audioEnabled
+        ? '<span style="color:#22C55E;">Mirroring active — screen + audio streaming.</span>'
+        : '<span style="color:#22C55E;">Mirroring active — screen-only (sound OFF).</span>',
+        audioEnabled ? 'Mirroring active.' : 'Mirroring active (sound OFF).');
       btnLaunch.classList.add('hidden');
       btnStop.classList.remove('hidden');
     } else {
@@ -254,7 +260,9 @@ btnLaunch.addEventListener('click', async () => {
   } catch (err) {
     log(`<span style="color:#EF4444;">Launch error: ${err.message}</span>`, `Launch error: ${err.message}`);
   }
-});
+}
+
+btnLaunch.addEventListener('click', launchMirroring);
 
 btnStop.addEventListener('click', async () => {
   try {

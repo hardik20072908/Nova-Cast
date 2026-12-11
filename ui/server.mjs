@@ -148,6 +148,7 @@ export async function handleApiRequest(req, res) {
 
       if (activeMirrorProcess && !activeMirrorProcess.killed) {
         try { activeMirrorProcess.kill(); } catch {}
+        await new Promise(r => setTimeout(r, 300));
       }
 
       let stderrBuf = '';
@@ -270,7 +271,10 @@ export function startServer(port = 8920) {
 
     try {
       const content = readFileSync(filePath);
-      res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'text/plain' });
+      res.writeHead(200, {
+        'Content-Type': mimeTypes[ext] || 'text/plain',
+        'Cache-Control': 'no-store'
+      });
       res.end(content);
     } catch (err) {
       res.writeHead(404);
