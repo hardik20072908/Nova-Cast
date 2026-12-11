@@ -1,4 +1,5 @@
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { handleApiRequest } from '../ui/server.mjs';
 
 export async function testUiServer() {
@@ -16,7 +17,13 @@ export async function testUiServer() {
   const status = JSON.parse(responseData);
   assert.strictEqual(status.app, 'Nova Cast', 'API must return Nova Cast app branding');
   assert('gamingAudioFix' in status, 'API must report gamingAudioFix status');
-  console.log('✓ UI Server API test passed');
+
+  const html = readFileSync(new URL('../ui/index.html', import.meta.url), 'utf8');
+  assert(html.includes('An App By Hardik'), 'UI must include footer credit');
+  assert(html.includes('wirelessGuideModal'), 'UI must include Wireless Guide modal');
+  assert(html.includes('themeToggleBtn'), 'UI must include Light/Dark mode toggle');
+  assert(html.includes('Method 1: USB to Wi-Fi'), 'Wireless guide instructions must be in English');
+  console.log('✓ UI Server API and frontend checks passed');
 }
 
 testUiServer();

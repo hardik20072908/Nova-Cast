@@ -1,5 +1,6 @@
-// Nova Cast Control Center Frontend Logic
+// Nova Cast Desktop App Logic
 
+const root = document.documentElement;
 const btnLaunch = document.getElementById('btnLaunch');
 const btnStop = document.getElementById('btnStop');
 const btnFixPoco = document.getElementById('btnFixPoco');
@@ -12,7 +13,18 @@ const fpsSelect = document.getElementById('fpsSelect');
 const bitrateSelect = document.getElementById('bitrateSelect');
 const audioSourceSelect = document.getElementById('audioSourceSelect');
 const consoleLog = document.getElementById('consoleLog');
+const latestStatusLine = document.getElementById('latestStatusLine');
 const presetCards = document.querySelectorAll('.preset-card');
+
+const themeToggleBtn = document.getElementById('themeToggleBtn');
+const themeLabel = document.getElementById('themeLabel');
+const themePill = document.getElementById('themePill');
+
+const tabUsb = document.getElementById('tabUsb');
+const tabWifi = document.getElementById('tabWifi');
+const panelUsb = document.getElementById('panelUsb');
+const panelWifi = document.getElementById('panelWifi');
+
 const btnWirelessAuto = document.getElementById('btnWirelessAuto');
 const btnWirelessConnect = document.getElementById('btnWirelessConnect');
 const btnWirelessDisconnect = document.getElementById('btnWirelessDisconnect');
@@ -21,15 +33,73 @@ const wirelessEndpoint = document.getElementById('wirelessEndpoint');
 const pairEndpoint = document.getElementById('pairEndpoint');
 const pairCode = document.getElementById('pairCode');
 
-function log(message) {
+const summaryDisplay = document.getElementById('summaryDisplay');
+const summaryAudio = document.getElementById('summaryAudio');
+const modal = document.getElementById('wirelessGuideModal');
+
+function log(message, plainText) {
   const line = document.createElement('div');
   const time = new Date().toLocaleTimeString();
-  line.innerHTML = `<span style="color: #64748B;">[${time}]</span> ${message}`;
+  line.innerHTML = `<span style="opacity:0.6;">[${time}]</span> ${message}`;
   consoleLog.appendChild(line);
   consoleLog.scrollTop = consoleLog.scrollHeight;
+  if (latestStatusLine) {
+    latestStatusLine.textContent = plainText || line.textContent;
+  }
 }
 
-// Preset management
+function setTheme(theme) {
+  root.setAttribute('data-theme', theme);
+  localStorage.setItem('novacast-theme', theme);
+  themeLabel.textContent = theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  themePill.textContent = theme.toUpperCase();
+}
+
+const savedTheme = localStorage.getItem('novacast-theme');
+setTheme(savedTheme === 'light' ? 'light' : 'dark');
+
+themeToggleBtn.addEventListener('click', () => {
+  setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+function setConnectionTab(mode) {
+  const isWifi = mode === 'wifi';
+  tabUsb.classList.toggle('active', !isWifi);
+  tabWifi.classList.toggle('active', isWifi);
+  tabUsb.setAttribute('aria-selected', String(!isWifi));
+  tabWifi.setAttribute('aria-selected', String(isWifi));
+  panelUsb.classList.toggle('hidden', isWifi);
+  panelWifi.classList.toggle('hidden', !isWifi);
+}
+
+tabUsb.addEventListener('click', () => setConnectionTab('usb'));
+tabWifi.addEventListener('click', () => setConnectionTab('wifi'));
+
+const openModal = () => modal.classList.remove('hidden');
+const closeModal = () => modal.classList.add('hidden');
+
+document.getElementById('btnHelpWireless').addEventListener('click', openModal);
+document.getElementById('btnHelpWirelessInline').addEventListener('click', openModal);
+document.getElementById('navOpenGuide').addEventListener('click', openModal);
+document.getElementById('closeGuideBtn').addEventListener('click', closeModal);
+document.getElementById('doneGuideBtn').addEventListener('click', closeModal);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+document.getElementById('navAudioFix').addEventListener('click', () => btnFixPoco.click());
+
+function updateSummary() {
+  const bitrateLabel = bitrateSelect.value.replace('K', ' kbps').replace('M', ' Mbps');
+  summaryDisplay.textContent = `${fpsSelect.value} FPS · ${bitrateLabel}`;
+  if (audioSourceSelect.value === 'hyperos-gaming') {
+    summaryAudio.textContent = 'Game + Teammate + Mic';
+  } else if (audioSourceSelect.value === 'mic-forward') {
+    summaryAudio.textContent = 'Microphone Only';
+  } else {
+    summaryAudio.textContent = 'Standard Output';
+  }
+}
+
 presetCards.forEach(card => {
   card.addEventListener('click', () => {
     presetCards.forEach(c => c.classList.remove('active'));
@@ -41,36 +111,46 @@ presetCards.forEach(card => {
       bitrateSelect.value = '16M';
       audioSourceSelect.value = 'hyperos-gaming';
       voiceModeToggle.checked = true;
-      log('Activated preset: 120Hz Esports Gaming (Optimized for Poco X6 Pro)');
-    } else if (preset === 'balanced') {
-      fpsSelect.value = '60';
-      bitrateSelect.value = '12M';
-      audioSourceSelect.value = 'standard';
-      voiceModeToggle.checked = false;
-      log('Activated preset: 60Hz Balanced');
-    } else if (preset === 'ultra') {
-      fpsSelect.value = '60';
-      bitrateSelect.value = '24M';
+      log('Activated profile: Esports Gaming (120 FPS, 16 Mbps)');
+    } else if (preset === 'wireless') {
+      fpsSelect.value = '90';
+      bitrateSelect.value = '8M';
       audioSourceSelect.value = 'hyperos-gaming';
       voiceModeToggle.checked = true;
-      log('Activated preset: Ultra Quality Stream');
+      log('Activated profile: Wireless Smooth (90 FPS, 8 Mbps)');
+    } else if (preset === 'lowdata') {
+      fpsSelect.value = '60';
+      bitrateSelect.value = '6K';
+      audioSourceSelect.value = 'hyperos-gaming';
+      voiceModeToggle.checked = true;
+      log('Activated profile: Ultra Low Data (60 FPS, 6 kbps Minimum)');
     }
+    updateSummary();
   });
 });
 
 voiceModeToggle.addEventListener('change', (e) => {
   if (e.target.checked) {
     audioSourceSelect.value = 'hyperos-gaming';
-    log('HyperOS Gaming Voice Mode ENABLED: Dual playback + voice comms enabled');
+    log('HyperOS Gaming Voice Mode enabled (dual playback + voice comms)');
   } else {
     audioSourceSelect.value = 'standard';
-    log('HyperOS Gaming Voice Mode DISABLED: Reverted to standard output');
+    log('HyperOS Gaming Voice Mode disabled (standard output)');
   }
+  updateSummary();
 });
 
-audioSourceSelect.addEventListener('change', (e) => {
-  voiceModeToggle.checked = (e.target.value === 'hyperos-gaming');
+[fpsSelect, bitrateSelect, audioSourceSelect].forEach(el => {
+  el.addEventListener('change', () => {
+    voiceModeToggle.checked = (audioSourceSelect.value === 'hyperos-gaming');
+    updateSummary();
+  });
 });
+
+function syncDisconnectButton() {
+  const selectedOpt = deviceSelect.selectedOptions[0];
+  btnWirelessDisconnect.classList.toggle('hidden', !(selectedOpt && selectedOpt.dataset.wireless === '1'));
+}
 
 async function refreshStatus() {
   try {
@@ -78,8 +158,9 @@ async function refreshStatus() {
     const data = await res.json();
 
     if (data.devices && data.devices.length > 0) {
-      connectionStatus.className = 'status-badge status-online';
-      statusText.textContent = `${data.devices.length} Device Connected`;
+      connectionStatus.className = 'status-pill status-online';
+      const first = data.devices[0];
+      statusText.textContent = `${data.devices.length} Connected · ${first.isWireless ? 'Wi-Fi' : 'USB'}`;
 
       const previousSerial = deviceSelect.value;
       deviceSelect.innerHTML = '';
@@ -87,7 +168,7 @@ async function refreshStatus() {
         const opt = document.createElement('option');
         opt.value = dev.serial;
         const transport = dev.isWireless ? 'Wi-Fi' : 'USB';
-        opt.textContent = `[${transport}] ${dev.model} (${dev.serial})${dev.isPoco ? ' - Poco X6 Pro' : ''}`;
+        opt.textContent = `[${transport}] ${dev.model} (${dev.serial})`;
         opt.dataset.wireless = dev.isWireless ? '1' : '0';
         deviceSelect.appendChild(opt);
       });
@@ -95,39 +176,29 @@ async function refreshStatus() {
       if (previousSerial && data.devices.some(d => d.serial === previousSerial)) {
         deviceSelect.value = previousSerial;
       }
-
-      const selectedOpt = deviceSelect.selectedOptions[0];
-      btnWirelessDisconnect.style.display = (selectedOpt && selectedOpt.dataset.wireless === '1') ? 'inline-flex' : 'none';
-
-      if (data.detectedPoco) {
-        pocoBadge.style.display = 'block';
-      } else {
-        pocoBadge.style.display = 'none';
-      }
+      syncDisconnectButton();
+      pocoBadge.classList.toggle('hidden', !data.detectedPoco);
     } else {
-      connectionStatus.className = 'status-badge status-offline';
-      statusText.textContent = 'No Device Detected (Plug via USB)';
-      deviceSelect.innerHTML = '<option value="">No device found</option>';
-      pocoBadge.style.display = 'none';
-      btnWirelessDisconnect.style.display = 'none';
+      connectionStatus.className = 'status-pill status-offline';
+      statusText.textContent = 'No Device Connected';
+      deviceSelect.innerHTML = '<option value="">Plug USB or connect Wi-Fi</option>';
+      pocoBadge.classList.add('hidden');
+      btnWirelessDisconnect.classList.add('hidden');
     }
 
-    if (data.running) {
-      btnLaunch.style.display = 'none';
-      btnStop.style.display = 'inline-flex';
-    } else {
-      btnLaunch.style.display = 'inline-flex';
-      btnStop.style.display = 'none';
-    }
-  } catch (err) {
-    connectionStatus.className = 'status-badge status-offline';
-    statusText.textContent = 'Server Offline';
+    btnLaunch.classList.toggle('hidden', Boolean(data.running));
+    btnStop.classList.toggle('hidden', !data.running);
+  } catch {
+    connectionStatus.className = 'status-pill status-offline';
+    statusText.textContent = 'App Backend Offline';
   }
 }
 
+deviceSelect.addEventListener('change', syncDisconnectButton);
+
 btnFixPoco.addEventListener('click', async () => {
   const serial = deviceSelect.value;
-  log(`Applying Poco X6 Pro HyperOS audio permission patch...`);
+  log('Applying Poco X6 Pro HyperOS audio permissions...');
   try {
     const res = await fetch('/api/fix-poco', {
       method: 'POST',
@@ -136,17 +207,12 @@ btnFixPoco.addEventListener('click', async () => {
     });
     const result = await res.json();
     if (result.success) {
-      log(`<span style="color: #10B981;">✓ Audio permissions successfully granted on Poco X6 Pro!</span>`);
+      log('<span style="color:#22C55E;">Audio permissions granted on Poco X6 Pro.</span>', 'Audio permissions granted on Poco X6 Pro.');
     } else {
-      log(`<span style="color: #F59E0B;">⚠ ADB returned notices. Please ensure USB Debugging (Security settings) is enabled.</span>`);
-    }
-    if (result.results) {
-      result.results.forEach(r => {
-        log(`- ${r.cmd}: ${r.success ? 'OK' : (r.error || 'skipped')}`);
-      });
+      log('<span style="color:#F59E0B;">ADB notice: ensure USB Debugging (Security settings) is enabled.</span>', 'ADB notice: check USB Debugging (Security settings).');
     }
   } catch (err) {
-    log(`<span style="color: #F43F5E;">Error applying fix: ${err.message}</span>`);
+    log(`<span style="color:#EF4444;">Error applying fix: ${err.message}</span>`, `Error: ${err.message}`);
   }
 });
 
@@ -156,7 +222,7 @@ btnLaunch.addEventListener('click', async () => {
   const bitrate = bitrateSelect.value;
   const mode = audioSourceSelect.value;
 
-  log(`Launching Nova Cast (FPS: ${fps}, Bitrate: ${bitrate}, Audio: ${mode})...`);
+  log(`Starting Nova Cast (${fps} FPS, ${bitrate}, ${mode})...`);
   try {
     const res = await fetch('/api/launch', {
       method: 'POST',
@@ -165,32 +231,26 @@ btnLaunch.addEventListener('click', async () => {
     });
     const result = await res.json();
     if (result.success) {
-      log(`<span style="color: #10B981;">✓ Nova Cast screen & audio mirroring active!</span>`);
-      btnLaunch.style.display = 'none';
-      btnStop.style.display = 'inline-flex';
+      log('<span style="color:#22C55E;">Mirroring active — check the Nova Cast display window.</span>', 'Mirroring active.');
+      btnLaunch.classList.add('hidden');
+      btnStop.classList.remove('hidden');
     } else {
-      log(`<span style="color: #F43F5E;">Failed to launch: ${result.error || result.message}</span>`);
+      log(`<span style="color:#EF4444;">Launch failed: ${result.error || result.message}</span>`, 'Launch failed.');
     }
   } catch (err) {
-    log(`<span style="color: #F43F5E;">Error launching: ${err.message}</span>`);
+    log(`<span style="color:#EF4444;">Launch error: ${err.message}</span>`, `Launch error: ${err.message}`);
   }
 });
 
 btnStop.addEventListener('click', async () => {
   try {
-    const res = await fetch('/api/stop', { method: 'POST' });
-    const result = await res.json();
-    log(`[Nova Cast] Mirroring stopped.`);
-    btnLaunch.style.display = 'inline-flex';
-    btnStop.style.display = 'none';
+    await fetch('/api/stop', { method: 'POST' });
+    log('Mirroring stopped.', 'Mirroring stopped.');
+    btnLaunch.classList.remove('hidden');
+    btnStop.classList.add('hidden');
   } catch (err) {
-    log(`Error stopping: ${err.message}`);
+    log(`Stop error: ${err.message}`);
   }
-});
-
-deviceSelect.addEventListener('change', () => {
-  const selectedOpt = deviceSelect.selectedOptions[0];
-  btnWirelessDisconnect.style.display = (selectedOpt && selectedOpt.dataset.wireless === '1') ? 'inline-flex' : 'none';
 });
 
 async function postWireless(path, payload, pendingMsg) {
@@ -205,37 +265,40 @@ async function postWireless(path, payload, pendingMsg) {
 
 btnWirelessAuto.addEventListener('click', async () => {
   try {
-    const result = await postWireless('/api/wireless/connect', { serial: deviceSelect.value }, 'Switching USB device to Wi-Fi (TCP/IP 5555)...');
+    const result = await postWireless('/api/wireless/connect', { serial: deviceSelect.value }, 'Enabling Wi-Fi mode (TCP/IP 5555)...');
     if (result.success) {
       wirelessEndpoint.value = result.endpoint;
-      log(`<span style="color: #10B981;">✓ Wireless Cast connected at ${result.endpoint}! You can now unplug the USB cable.</span>`);
+      setConnectionTab('wifi');
+      log(`<span style="color:#22C55E;">Connected at ${result.endpoint}. You can unplug USB now.</span>`, `Wi-Fi connected: ${result.endpoint}`);
       await refreshStatus();
       deviceSelect.value = result.endpoint;
+      syncDisconnectButton();
     } else {
-      log(`<span style="color: #F43F5E;">Wireless setup failed: ${result.error || result.output}</span>`);
+      log(`<span style="color:#EF4444;">Wireless setup failed: ${result.error || result.output}</span>`, 'Wireless setup failed.');
     }
   } catch (err) {
-    log(`<span style="color: #F43F5E;">Wireless error: ${err.message}</span>`);
+    log(`<span style="color:#EF4444;">Wireless error: ${err.message}</span>`);
   }
 });
 
 btnWirelessConnect.addEventListener('click', async () => {
   const endpoint = wirelessEndpoint.value.trim();
   if (!endpoint) {
-    log(`<span style="color: #F59E0B;">Enter phone IP:Port first (e.g. 192.168.1.42:5555).</span>`);
+    log('<span style="color:#F59E0B;">Enter Phone IP:Port first (e.g. 192.168.1.42:5555).</span>');
     return;
   }
   try {
-    const result = await postWireless('/api/wireless/connect', { endpoint }, `Connecting wirelessly to ${endpoint}...`);
+    const result = await postWireless('/api/wireless/connect', { endpoint }, `Connecting to ${endpoint}...`);
     if (result.success) {
-      log(`<span style="color: #10B981;">✓ Connected wirelessly to ${result.endpoint}! Click Start Nova Cast.</span>`);
+      log(`<span style="color:#22C55E;">Connected wirelessly to ${result.endpoint}.</span>`, `Wi-Fi connected: ${result.endpoint}`);
       await refreshStatus();
       deviceSelect.value = result.endpoint;
+      syncDisconnectButton();
     } else {
-      log(`<span style="color: #F43F5E;">Connection failed: ${result.error || result.output}</span>`);
+      log(`<span style="color:#EF4444;">Connection failed: ${result.error || result.output}</span>`, 'Connection failed.');
     }
   } catch (err) {
-    log(`<span style="color: #F43F5E;">Connection error: ${err.message}</span>`);
+    log(`<span style="color:#EF4444;">Connection error: ${err.message}</span>`);
   }
 });
 
@@ -243,18 +306,18 @@ btnWirelessPair.addEventListener('click', async () => {
   const endpoint = pairEndpoint.value.trim();
   const code = pairCode.value.trim();
   if (!endpoint || !code) {
-    log(`<span style="color: #F59E0B;">Enter both Pairing IP:Port and 6-digit code.</span>`);
+    log('<span style="color:#F59E0B;">Enter both Pairing IP:Port and 6-digit code.</span>');
     return;
   }
   try {
     const result = await postWireless('/api/wireless/pair', { endpoint, code }, `Pairing with ${endpoint}...`);
     if (result.success) {
-      log(`<span style="color: #10B981;">✓ Paired! Now enter the Wireless Debugging main IP:Port above and click Connect.</span>`);
+      log('<span style="color:#22C55E;">Paired! Enter main IP:Port above and click Connect.</span>', 'Paired successfully.');
     } else {
-      log(`<span style="color: #F43F5E;">Pairing failed: ${result.error || result.output}</span>`);
+      log(`<span style="color:#EF4444;">Pairing failed: ${result.error || result.output}</span>`, 'Pairing failed.');
     }
   } catch (err) {
-    log(`<span style="color: #F43F5E;">Pairing error: ${err.message}</span>`);
+    log(`<span style="color:#EF4444;">Pairing error: ${err.message}</span>`);
   }
 });
 
@@ -263,13 +326,13 @@ btnWirelessDisconnect.addEventListener('click', async () => {
   if (!endpoint) return;
   try {
     await postWireless('/api/wireless/disconnect', { endpoint }, `Disconnecting ${endpoint}...`);
-    log(`Disconnected ${endpoint}.`);
+    log(`Disconnected ${endpoint}.`, `Disconnected ${endpoint}`);
     await refreshStatus();
   } catch (err) {
-    log(`<span style="color: #F43F5E;">Disconnect error: ${err.message}</span>`);
+    log(`<span style="color:#EF4444;">Disconnect error: ${err.message}</span>`);
   }
 });
 
-// Periodic polling
+updateSummary();
 refreshStatus();
 setInterval(refreshStatus, 3000);

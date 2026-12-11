@@ -47,7 +47,7 @@ function readJsonBody(req) {
 export function getAdbDevices() {
   const adbBin = getAdbBin();
   try {
-    const raw = execSync(`"${adbBin}" devices -l`, { encoding: 'utf8', timeout: 4000 });
+    const raw = execSync(`"${adbBin}" devices -l`, { encoding: 'utf8', timeout: 4000, windowsHide: true });
     const lines = raw.trim().split('\n').slice(1);
     const devices = [];
     for (const line of lines) {
@@ -155,11 +155,12 @@ export async function handleApiRequest(req, res) {
           try { activeMirrorProcess.kill(); } catch (e) {}
         }
 
-        // Must run from engine dir so scrcpy finds scrcpy-server
+        // Must run from engine dir so scrcpy finds scrcpy-server; windowsHide suppresses console popup
         activeMirrorProcess = spawn(exePath, finalArgs, {
           cwd: engineDir2,
           detached: false,
-          stdio: 'ignore'
+          stdio: 'ignore',
+          windowsHide: true
         });
 
         activeMirrorProcess.on('error', (err) => {

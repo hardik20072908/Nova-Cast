@@ -16,6 +16,9 @@ export function testE2E() {
   
   const readmePath = join(rootDir, 'README.md');
   assert(existsSync(readmePath), 'Documentation must exist');
+
+  assert(existsSync(join(rootDir, 'bin', 'nova-cast-app.vbs')), 'Zero-terminal VBS launcher must exist');
+  assert(existsSync(join(rootDir, 'bin', 'launch-app.ps1')), 'Desktop app PowerShell launcher must exist');
   
   const readme = readFileSync(readmePath, 'utf8');
   assert(readme.includes('Poco X6 Pro'), 'README must provide Poco X6 Pro setup instructions');
