@@ -18,6 +18,8 @@ export function testE2E() {
   assert(existsSync(readmePath), 'Documentation must exist');
 
   assert(existsSync(join(rootDir, 'LICENSE')), 'Apache-2.0 LICENSE must exist');
+  assert(existsSync(join(rootDir, 'ui', 'logo.png')), 'App logo PNG must exist');
+  assert(existsSync(join(rootDir, 'ui', 'logo.ico')), 'Desktop icon ICO must exist');
   assert(existsSync(join(rootDir, 'Install-Desktop-Shortcut.bat')), 'Desktop shortcut installer must exist');
   assert(existsSync(join(rootDir, 'bin', 'nova-cast-app.vbs')), 'Zero-terminal VBS launcher must exist');
   assert(existsSync(join(rootDir, 'bin', 'launch-app.ps1')), 'Desktop app PowerShell launcher must exist');

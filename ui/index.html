@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nova Cast — Desktop App</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -137,11 +138,8 @@
     .brand-mark {
       width: 38px;
       height: 38px;
-      border-radius: 12px;
-      background: var(--accent);
-      color: var(--on-accent);
-      display: grid;
-      place-items: center;
+      border-radius: 11px;
+      overflow: hidden;
       flex-shrink: 0;
     }
 
@@ -590,10 +588,8 @@
     <aside class="left-rail">
       <div>
         <div class="brand-row">
-          <div class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>
-            </svg>
+          <div class="brand-mark">
+            <img src="/logo.png" alt="Nova Cast logo" width="38" height="38" style="display:block;width:38px;height:38px;">
           </div>
           <div>
             <div class="brand-title">Nova Cast</div>

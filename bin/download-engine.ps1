@@ -39,6 +39,11 @@ if (Test-Path $scrcpyExe) {
     Copy-Item $scrcpyExe $novaExe -Force
 }
 
+$customLogo = Join-Path $rootDir 'ui\logo.png'
+if (Test-Path $customLogo) {
+    Copy-Item $customLogo (Join-Path $engineDir 'scrcpy.png') -Force
+}
+
 # Cleanup
 Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $destZip -Force -ErrorAction SilentlyContinue

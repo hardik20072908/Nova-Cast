@@ -25,11 +25,16 @@ export async function testUiServer() {
   assert(html.includes('audioEnabledToggle'), 'UI must include Send Sound On/Off toggle');
   assert(html.includes('Method 1: USB to Wi-Fi'), 'Wireless guide instructions must be in English');
 
-  // Verify static file allowlist rejects path traversal
+  // Verify static file allowlist serves /logo.png and rejects path traversal
   const srv = startServer(8935);
   try {
-    const res = await fetch('http://127.0.0.1:8935/../package.json');
-    assert.strictEqual(res.status, 404, 'Path outside static allowlist must return 404');
+    const [badRes, logoRes] = await Promise.all([
+      fetch('http://127.0.0.1:8935/../package.json'),
+      fetch('http://127.0.0.1:8935/logo.png')
+    ]);
+    assert.strictEqual(badRes.status, 404, 'Path outside static allowlist must return 404');
+    assert.strictEqual(logoRes.status, 200, 'Logo asset must return HTTP 200');
+    assert.strictEqual(logoRes.headers.get('content-type'), 'image/png');
   } finally {
     srv.close();
   }

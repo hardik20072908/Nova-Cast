@@ -263,7 +263,8 @@ export async function handleApiRequest(req, res) {
 const ALLOWED_STATIC = {
   '/': 'index.html',
   '/index.html': 'index.html',
-  '/app.js': 'app.js'
+  '/app.js': 'app.js',
+  '/logo.png': 'logo.png'
 };
 
 export function startServer(port = 8920) {
@@ -297,7 +298,8 @@ export function startServer(port = 8920) {
     const ext = staticName.split('.').pop();
     const mimeTypes = {
       html: 'text/html; charset=utf-8',
-      js: 'text/javascript; charset=utf-8'
+      js: 'text/javascript; charset=utf-8',
+      png: 'image/png'
     };
 
     try {
