@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, execSync } from 'node:child_process';
-import { getGamingAudioArgs, applyPocoAudioFix, getHyperOSChecklist } from '../lib/audio-fix.mjs';
+import { spawn, execFileSync } from 'node:child_process';
+import { getGamingAudioArgs, applyPocoAudioFix, getHyperOSChecklist, validateAdbSerial } from '../lib/audio-fix.mjs';
 import {
   enableWirelessFromUsb,
   connectWirelessDevice,
@@ -47,7 +47,7 @@ function readJsonBody(req) {
 export function getAdbDevices() {
   const adbBin = getAdbBin();
   try {
-    const raw = execSync(`"${adbBin}" devices -l`, { encoding: 'utf8', timeout: 4000, windowsHide: true });
+    const raw = execFileSync(adbBin, ['devices', '-l'], { encoding: 'utf8', timeout: 4000, windowsHide: true });
     const lines = raw.trim().split('\n').slice(1);
     const devices = [];
     for (const line of lines) {
@@ -104,10 +104,11 @@ export async function handleApiRequest(req, res) {
   if (url.pathname === '/api/fix-poco' && method === 'POST') {
     try {
       const parsed = await readJsonBody(req);
-      const result = applyPocoAudioFix(getAdbBin(), parsed.serial || '');
+      const safeSerial = validateAdbSerial(parsed.serial || '');
+      const result = applyPocoAudioFix(getAdbBin(), safeSerial);
       sendJson(res, 200, result);
     } catch (err) {
-      sendJson(res, 500, { error: err.message });
+      sendJson(res, 400, { success: false, error: err.message });
     }
     return true;
   }
@@ -115,8 +116,20 @@ export async function handleApiRequest(req, res) {
   if (url.pathname === '/api/launch' && method === 'POST') {
     try {
       const config = await readJsonBody(req);
+      const safeSerial = validateAdbSerial(config.serial || '');
+      const fps = Number(config.fps || 120);
+      if (!Number.isInteger(fps) || fps < 1 || fps > 240) {
+        sendJson(res, 400, { success: false, error: 'FPS must be between 1 and 240' });
+        return true;
+      }
+      const bitrate = String(config.bitrate || '16M').trim();
+      if (!/^\d{1,5}[KM]$/i.test(bitrate)) {
+        sendJson(res, 400, { success: false, error: 'Invalid bitrate format' });
+        return true;
+      }
+
       const devices = getAdbDevices();
-      if (!config.serial && devices.length === 0) {
+      if (!safeSerial && devices.length === 0) {
         sendJson(res, 400, { success: false, error: 'No device connected. Connect USB or Wi-Fi first.' });
         return true;
       }
@@ -128,8 +141,8 @@ export async function handleApiRequest(req, res) {
 
       const customArgs = getGamingAudioArgs({
         mode: config.mode || 'hyperos-gaming',
-        fps: config.fps || 120,
-        bitrate: config.bitrate || '16M',
+        fps,
+        bitrate,
         audioEnabled: config.audioEnabled !== false
       });
 
@@ -142,8 +155,8 @@ export async function handleApiRequest(req, res) {
         ...customArgs
       ];
 
-      if (config.serial) {
-        finalArgs.push('-s', config.serial);
+      if (safeSerial) {
+        finalArgs.push('-s', safeSerial);
       }
 
       if (activeMirrorProcess && !activeMirrorProcess.killed) {
@@ -247,26 +260,44 @@ export async function handleApiRequest(req, res) {
   return false;
 }
 
+const ALLOWED_STATIC = {
+  '/': 'index.html',
+  '/index.html': 'index.html',
+  '/app.js': 'app.js'
+};
+
 export function startServer(port = 8920) {
   const server = createServer(async (req, res) => {
+    const reqUrl = new URL(req.url, 'http://127.0.0.1');
+    const origin = req.headers.origin;
+    if (origin && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin)) {
+      res.writeHead(403);
+      res.end('Forbidden origin');
+      return;
+    }
+
     // Handle API
-    if (req.url.startsWith('/api/')) {
+    if (reqUrl.pathname.startsWith('/api/')) {
       const handled = await handleApiRequest(req, res);
       if (handled) return;
+      res.writeHead(404);
+      res.end('Not found');
+      return;
     }
 
-    // Static files
-    let filePath = join(uiDir, req.url === '/' ? 'index.html' : req.url);
-    if (!existsSync(filePath)) {
-      filePath = join(uiDir, 'index.html');
+    // Static files (allowlist prevents path traversal)
+    const staticName = ALLOWED_STATIC[reqUrl.pathname];
+    if (!staticName) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
     }
 
-    const ext = filePath.split('.').pop();
+    const filePath = join(uiDir, staticName);
+    const ext = staticName.split('.').pop();
     const mimeTypes = {
       html: 'text/html; charset=utf-8',
-      js: 'text/javascript; charset=utf-8',
-      css: 'text/css; charset=utf-8',
-      json: 'application/json'
+      js: 'text/javascript; charset=utf-8'
     };
 
     try {
@@ -282,8 +313,8 @@ export function startServer(port = 8920) {
     }
   });
 
-  server.listen(port, () => {
-    console.log(`[Nova Cast Control Center] Ready at http://localhost:${port}`);
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`[Nova Cast Control Center] Ready at http://127.0.0.1:${port}`);
   });
 
   return server;

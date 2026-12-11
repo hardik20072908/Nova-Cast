@@ -1,7 +1,8 @@
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$engineDir = "C:\Users\nova\.gemini\antigravity\scratch\nova-cast\engine"
+$rootDir = Split-Path -Parent $PSScriptRoot
+$engineDir = Join-Path $rootDir 'engine'
 if (-not (Test-Path $engineDir)) {
     New-Item -ItemType Directory -Path $engineDir -Force | Out-Null
 }

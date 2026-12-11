@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { handleApiRequest } from '../ui/server.mjs';
+import { handleApiRequest, startServer } from '../ui/server.mjs';
 
 export async function testUiServer() {
   const mockReq = { url: '/api/status', method: 'GET' };
@@ -24,6 +24,15 @@ export async function testUiServer() {
   assert(html.includes('themeToggleBtn'), 'UI must include Light/Dark mode toggle');
   assert(html.includes('audioEnabledToggle'), 'UI must include Send Sound On/Off toggle');
   assert(html.includes('Method 1: USB to Wi-Fi'), 'Wireless guide instructions must be in English');
+
+  // Verify static file allowlist rejects path traversal
+  const srv = startServer(8935);
+  try {
+    const res = await fetch('http://127.0.0.1:8935/../package.json');
+    assert.strictEqual(res.status, 404, 'Path outside static allowlist must return 404');
+  } finally {
+    srv.close();
+  }
   console.log('✓ UI Server API and frontend checks passed');
 }
 

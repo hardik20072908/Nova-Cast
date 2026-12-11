@@ -38,14 +38,20 @@ const summaryDisplay = document.getElementById('summaryDisplay');
 const summaryAudio = document.getElementById('summaryAudio');
 const modal = document.getElementById('wirelessGuideModal');
 
-function log(message, plainText) {
+function log(message, color = '', plainText = '') {
   const line = document.createElement('div');
-  const time = new Date().toLocaleTimeString();
-  line.innerHTML = `<span style="opacity:0.6;">[${time}]</span> ${message}`;
+  const time = document.createElement('span');
+  time.style.opacity = '0.6';
+  time.textContent = `[${new Date().toLocaleTimeString()}] `;
+  const msg = document.createElement('span');
+  if (color) msg.style.color = color;
+  msg.textContent = message;
+  line.appendChild(time);
+  line.appendChild(msg);
   consoleLog.appendChild(line);
   consoleLog.scrollTop = consoleLog.scrollHeight;
   if (latestStatusLine) {
-    latestStatusLine.textContent = plainText || line.textContent;
+    latestStatusLine.textContent = plainText || message;
   }
 }
 
@@ -223,12 +229,12 @@ btnFixPoco.addEventListener('click', async () => {
     });
     const result = await res.json();
     if (result.success) {
-      log('<span style="color:#22C55E;">Audio permissions granted on Poco X6 Pro.</span>', 'Audio permissions granted on Poco X6 Pro.');
+      log('Audio permissions granted on Poco X6 Pro.', '#22C55E');
     } else {
-      log('<span style="color:#F59E0B;">ADB notice: ensure USB Debugging (Security settings) is enabled.</span>', 'ADB notice: check USB Debugging (Security settings).');
+      log('ADB notice: ensure USB Debugging (Security settings) is enabled.', '#F59E0B');
     }
   } catch (err) {
-    log(`<span style="color:#EF4444;">Error applying fix: ${err.message}</span>`, `Error: ${err.message}`);
+    log(`Error applying fix: ${err.message}`, '#EF4444');
   }
 });
 
@@ -248,17 +254,18 @@ async function launchMirroring() {
     });
     const result = await res.json();
     if (result.success) {
-      log(audioEnabled
-        ? '<span style="color:#22C55E;">Mirroring active — screen + audio streaming.</span>'
-        : '<span style="color:#22C55E;">Mirroring active — screen-only (sound OFF).</span>',
-        audioEnabled ? 'Mirroring active.' : 'Mirroring active (sound OFF).');
+      log(
+        audioEnabled ? 'Mirroring active — screen + audio streaming.' : 'Mirroring active — screen-only (sound OFF).',
+        '#22C55E',
+        audioEnabled ? 'Mirroring active.' : 'Mirroring active (sound OFF).'
+      );
       btnLaunch.classList.add('hidden');
       btnStop.classList.remove('hidden');
     } else {
-      log(`<span style="color:#EF4444;">Launch failed: ${result.error || result.message}</span>`, 'Launch failed.');
+      log(`Launch failed: ${result.error || result.message}`, '#EF4444', 'Launch failed.');
     }
   } catch (err) {
-    log(`<span style="color:#EF4444;">Launch error: ${err.message}</span>`, `Launch error: ${err.message}`);
+    log(`Launch error: ${err.message}`, '#EF4444', `Launch error: ${err.message}`);
   }
 }
 
@@ -291,36 +298,36 @@ btnWirelessAuto.addEventListener('click', async () => {
     if (result.success) {
       wirelessEndpoint.value = result.endpoint;
       setConnectionTab('wifi');
-      log(`<span style="color:#22C55E;">Connected at ${result.endpoint}. You can unplug USB now.</span>`, `Wi-Fi connected: ${result.endpoint}`);
+      log(`Connected at ${result.endpoint}. You can unplug USB now.`, '#22C55E', `Wi-Fi connected: ${result.endpoint}`);
       await refreshStatus();
       deviceSelect.value = result.endpoint;
       syncDisconnectButton();
     } else {
-      log(`<span style="color:#EF4444;">Wireless setup failed: ${result.error || result.output}</span>`, 'Wireless setup failed.');
+      log(`Wireless setup failed: ${result.error || result.output}`, '#EF4444', 'Wireless setup failed.');
     }
   } catch (err) {
-    log(`<span style="color:#EF4444;">Wireless error: ${err.message}</span>`);
+    log(`Wireless error: ${err.message}`, '#EF4444');
   }
 });
 
 btnWirelessConnect.addEventListener('click', async () => {
   const endpoint = wirelessEndpoint.value.trim();
   if (!endpoint) {
-    log('<span style="color:#F59E0B;">Enter Phone IP:Port first (e.g. 192.168.1.42:5555).</span>');
+    log('Enter Phone IP:Port first (e.g. 192.168.1.42:5555).', '#F59E0B');
     return;
   }
   try {
     const result = await postWireless('/api/wireless/connect', { endpoint }, `Connecting to ${endpoint}...`);
     if (result.success) {
-      log(`<span style="color:#22C55E;">Connected wirelessly to ${result.endpoint}.</span>`, `Wi-Fi connected: ${result.endpoint}`);
+      log(`Connected wirelessly to ${result.endpoint}.`, '#22C55E', `Wi-Fi connected: ${result.endpoint}`);
       await refreshStatus();
       deviceSelect.value = result.endpoint;
       syncDisconnectButton();
     } else {
-      log(`<span style="color:#EF4444;">Connection failed: ${result.error || result.output}</span>`, 'Connection failed.');
+      log(`Connection failed: ${result.error || result.output}`, '#EF4444', 'Connection failed.');
     }
   } catch (err) {
-    log(`<span style="color:#EF4444;">Connection error: ${err.message}</span>`);
+    log(`Connection error: ${err.message}`, '#EF4444');
   }
 });
 
@@ -328,18 +335,18 @@ btnWirelessPair.addEventListener('click', async () => {
   const endpoint = pairEndpoint.value.trim();
   const code = pairCode.value.trim();
   if (!endpoint || !code) {
-    log('<span style="color:#F59E0B;">Enter both Pairing IP:Port and 6-digit code.</span>');
+    log('Enter both Pairing IP:Port and 6-digit code.', '#F59E0B');
     return;
   }
   try {
     const result = await postWireless('/api/wireless/pair', { endpoint, code }, `Pairing with ${endpoint}...`);
     if (result.success) {
-      log('<span style="color:#22C55E;">Paired! Enter main IP:Port above and click Connect.</span>', 'Paired successfully.');
+      log('Paired! Enter main IP:Port above and click Connect.', '#22C55E', 'Paired successfully.');
     } else {
-      log(`<span style="color:#EF4444;">Pairing failed: ${result.error || result.output}</span>`, 'Pairing failed.');
+      log(`Pairing failed: ${result.error || result.output}`, '#EF4444', 'Pairing failed.');
     }
   } catch (err) {
-    log(`<span style="color:#EF4444;">Pairing error: ${err.message}</span>`);
+    log(`Pairing error: ${err.message}`, '#EF4444');
   }
 });
 
@@ -348,10 +355,10 @@ btnWirelessDisconnect.addEventListener('click', async () => {
   if (!endpoint) return;
   try {
     await postWireless('/api/wireless/disconnect', { endpoint }, `Disconnecting ${endpoint}...`);
-    log(`Disconnected ${endpoint}.`, `Disconnected ${endpoint}`);
+    log(`Disconnected ${endpoint}.`, '', `Disconnected ${endpoint}`);
     await refreshStatus();
   } catch (err) {
-    log(`<span style="color:#EF4444;">Disconnect error: ${err.message}</span>`);
+    log(`Disconnect error: ${err.message}`, '#EF4444');
   }
 });
 

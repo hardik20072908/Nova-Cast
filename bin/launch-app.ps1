@@ -6,6 +6,15 @@ $serverScript = Join-Path $rootDir 'ui\server.mjs'
 $profileDir = Join-Path $rootDir '.app-profile'
 $appUrl = 'http://127.0.0.1:8920'
 
+# Auto-setup scrcpy + adb binaries on first run if cloned from source
+$novaExe = Join-Path $rootDir 'engine\nova-cast.exe'
+if (-not (Test-Path $novaExe)) {
+  $downloadScript = Join-Path $scriptDir 'download-engine.ps1'
+  if (Test-Path $downloadScript) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $downloadScript
+  }
+}
+
 function Test-ServerReady {
   try {
     $resp = Invoke-WebRequest -Uri "$appUrl/api/status" -UseBasicParsing -TimeoutSec 1
@@ -17,7 +26,12 @@ function Test-ServerReady {
 
 $nodeProc = $null
 if (-not (Test-ServerReady)) {
-  $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+  $portableNode = Join-Path $rootDir 'runtime\node.exe'
+  $nodeExe = if (Test-Path $portableNode) {
+    $portableNode
+  } else {
+    (Get-Command node -ErrorAction SilentlyContinue).Source
+  }
   if (-not $nodeExe -and (Test-Path 'C:\Program Files\nodejs\node.exe')) {
     $nodeExe = 'C:\Program Files\nodejs\node.exe'
   }

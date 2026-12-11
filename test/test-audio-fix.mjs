@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { getGamingAudioArgs, getPocoPermissionCommands } from '../lib/audio-fix.mjs';
+import { getGamingAudioArgs, getPocoPermissionCommands, validateAdbSerial } from '../lib/audio-fix.mjs';
 
 export function testAudioFix() {
   const args = getGamingAudioArgs({ mode: 'hyperos-gaming' });
@@ -21,6 +21,8 @@ export function testAudioFix() {
   const perms = getPocoPermissionCommands();
   assert(perms.some(cmd => cmd.includes('RECORD_AUDIO')), 'Must configure RECORD_AUDIO permission');
   assert(perms.some(cmd => cmd.includes('com.android.shell')), 'Must target com.android.shell');
+  assert.strictEqual(validateAdbSerial('192.168.1.42:5555'), '192.168.1.42:5555');
+  assert.throws(() => validateAdbSerial('abc;calc.exe'), /Invalid ADB device serial/);
   console.log('✓ Audio Fix module test passed');
 }
 

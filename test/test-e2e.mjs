@@ -17,12 +17,19 @@ export function testE2E() {
   const readmePath = join(rootDir, 'README.md');
   assert(existsSync(readmePath), 'Documentation must exist');
 
+  assert(existsSync(join(rootDir, 'LICENSE')), 'Apache-2.0 LICENSE must exist');
+  assert(existsSync(join(rootDir, 'Install-Desktop-Shortcut.bat')), 'Desktop shortcut installer must exist');
   assert(existsSync(join(rootDir, 'bin', 'nova-cast-app.vbs')), 'Zero-terminal VBS launcher must exist');
   assert(existsSync(join(rootDir, 'bin', 'launch-app.ps1')), 'Desktop app PowerShell launcher must exist');
   
   const readme = readFileSync(readmePath, 'utf8');
   assert(readme.includes('Poco X6 Pro'), 'README must provide Poco X6 Pro setup instructions');
-  assert(readme.includes('voice chat'), 'README must document voice chat fix');
+  assert(readme.includes('An App By Hardik'), 'README must include attribution');
+
+  for (const rel of ['bin/download-engine.ps1', 'bin/update-shortcut.ps1', 'bin/launch-app.ps1', 'ui/server.mjs', 'README.md']) {
+    const content = readFileSync(join(rootDir, rel), 'utf8');
+    assert(!content.includes('C:\\Users\\nova'), `${rel} must not contain hardcoded local user paths`);
+  }
   
   console.log('✓ E2E launcher and documentation verification passed');
 }
