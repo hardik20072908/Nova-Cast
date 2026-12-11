@@ -33,16 +33,6 @@ Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mir
 
 ---
 
-## Running from Source (GitHub Clone)
-
-1. Install **Node.js 18+** on Windows 10/11 (with Microsoft Edge or Chrome installed).
-2. Clone this repository:
-   ```powershell
-   git clone https://github.com/<your-username>/nova-cast.git
-   cd nova-cast
-   ```
-3. Double-click **`nova-cast-launcher.bat`** (or run `bin\download-engine.ps1` once) — on first launch it automatically downloads the official `scrcpy-win64` + `adb` runtime into `engine/`.
-
 ---
 
 ## Xiaomi HyperOS Checklist
