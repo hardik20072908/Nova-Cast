@@ -22,6 +22,7 @@ export async function testUiServer() {
   assert(html.includes('An App By Hardik'), 'UI must include footer credit');
   assert(html.includes('wirelessGuideModal'), 'UI must include Wireless Guide modal');
   assert(html.includes('themeToggleBtn'), 'UI must include Light/Dark mode toggle');
+  assert(html.includes('audioEnabledToggle'), 'UI must include Send Sound On/Off toggle');
   assert(html.includes('Method 1: USB to Wi-Fi'), 'Wireless guide instructions must be in English');
   console.log('✓ UI Server API and frontend checks passed');
 }

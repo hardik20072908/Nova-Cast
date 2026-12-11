@@ -129,7 +129,8 @@ export async function handleApiRequest(req, res) {
       const customArgs = getGamingAudioArgs({
         mode: config.mode || 'hyperos-gaming',
         fps: config.fps || 120,
-        bitrate: config.bitrate || '16M'
+        bitrate: config.bitrate || '16M',
+        audioEnabled: config.audioEnabled !== false
       });
 
       const finalArgs = [

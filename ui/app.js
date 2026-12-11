@@ -14,6 +14,7 @@ const bitrateSelect = document.getElementById('bitrateSelect');
 const audioSourceSelect = document.getElementById('audioSourceSelect');
 const consoleLog = document.getElementById('consoleLog');
 const latestStatusLine = document.getElementById('latestStatusLine');
+const audioEnabledToggle = document.getElementById('audioEnabledToggle');
 const presetCards = document.querySelectorAll('.preset-card');
 
 const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -91,7 +92,14 @@ document.getElementById('navAudioFix').addEventListener('click', () => btnFixPoc
 function updateSummary() {
   const bitrateLabel = bitrateSelect.value.replace('K', ' kbps').replace('M', ' Mbps');
   summaryDisplay.textContent = `${fpsSelect.value} FPS · ${bitrateLabel}`;
-  if (audioSourceSelect.value === 'hyperos-gaming') {
+
+  const soundOn = audioEnabledToggle.checked;
+  voiceModeToggle.disabled = !soundOn;
+  audioSourceSelect.disabled = !soundOn;
+
+  if (!soundOn) {
+    summaryAudio.textContent = 'Audio Off (Screen Only)';
+  } else if (audioSourceSelect.value === 'hyperos-gaming') {
     summaryAudio.textContent = 'Game + Teammate + Mic';
   } else if (audioSourceSelect.value === 'mic-forward') {
     summaryAudio.textContent = 'Microphone Only';
@@ -99,6 +107,11 @@ function updateSummary() {
     summaryAudio.textContent = 'Standard Output';
   }
 }
+
+audioEnabledToggle.addEventListener('change', () => {
+  log(audioEnabledToggle.checked ? 'Sound forwarding ON.' : 'Sound forwarding OFF (screen-only mode).');
+  updateSummary();
+});
 
 presetCards.forEach(card => {
   card.addEventListener('click', () => {
@@ -221,13 +234,14 @@ btnLaunch.addEventListener('click', async () => {
   const fps = parseInt(fpsSelect.value, 10);
   const bitrate = bitrateSelect.value;
   const mode = audioSourceSelect.value;
+  const audioEnabled = audioEnabledToggle.checked;
 
-  log(`Starting Nova Cast (${fps} FPS, ${bitrate}, ${mode})...`);
+  log(`Starting Nova Cast (${fps} FPS, ${bitrate}, ${audioEnabled ? mode : 'no-audio'})...`);
   try {
     const res = await fetch('/api/launch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ serial, fps, bitrate, mode })
+      body: JSON.stringify({ serial, fps, bitrate, mode, audioEnabled })
     });
     const result = await res.json();
     if (result.success) {

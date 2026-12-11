@@ -11,6 +11,10 @@ export function testAudioFix() {
   const minBitrateArgs = getGamingAudioArgs({ bitrate: '6K' });
   assert(minBitrateArgs.includes('--video-bit-rate=6K'), 'Must pass 6K minimum video bitrate');
 
+  const noAudioArgs = getGamingAudioArgs({ audioEnabled: false });
+  assert(noAudioArgs.includes('--no-audio'), 'Must pass --no-audio when sound sending is off');
+  assert(!noAudioArgs.some(a => a.startsWith('--audio-source=')), 'Must not pass --audio-source when sound is off');
+
   const uiHtml = readFileSync(new URL('../ui/index.html', import.meta.url), 'utf8');
   assert(uiHtml.includes('value="6K"'), 'UI must include 6 kbps (6K) minimum video bitrate option');
   

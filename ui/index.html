@@ -369,6 +369,8 @@
     }
     input:checked + .slider { background: var(--accent); }
     input:checked + .slider:before { transform: translateX(22px); }
+    input:disabled + .slider { opacity: 0.45; cursor: not-allowed; }
+    .select:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .controls-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .field-label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
@@ -693,6 +695,17 @@
       </div>
 
       <section class="pipeline-card">
+        <div class="voice-row" style="background: var(--bg-canvas);">
+          <div>
+            <div class="voice-title">Send Sound to PC</div>
+            <div class="voice-sub">Turn OFF to mirror screen only without sending phone audio (--no-audio).</div>
+          </div>
+          <label class="switch" aria-label="Toggle Send Sound to PC">
+            <input type="checkbox" id="audioEnabledToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
         <div class="voice-row">
           <div>
             <div class="voice-title">HyperOS Gaming Voice Mode (Game + Teammate + Mic)</div>
