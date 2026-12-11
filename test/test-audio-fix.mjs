@@ -6,6 +6,7 @@ export function testAudioFix() {
   const args = getGamingAudioArgs({ mode: 'hyperos-gaming' });
   assert(args.includes('--audio-source=playback'), 'Must use playback audio source');
   assert(args.includes('--audio-dup'), 'Must support audio-dup to maintain local sound');
+  assert(!args.includes('--no-audio-playback=false'), 'Must not pass invalid boolean value flag');
 
   const minBitrateArgs = getGamingAudioArgs({ bitrate: '6K' });
   assert(minBitrateArgs.includes('--video-bit-rate=6K'), 'Must pass 6K minimum video bitrate');

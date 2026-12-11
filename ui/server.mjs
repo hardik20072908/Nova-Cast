@@ -102,84 +102,96 @@ export async function handleApiRequest(req, res) {
   }
 
   if (url.pathname === '/api/fix-poco' && method === 'POST') {
-    const adbBin = existsSync(join(engineDir, 'adb.exe')) ? join(engineDir, 'adb.exe') : 'adb';
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      try {
-        const parsed = body ? JSON.parse(body) : {};
-        const result = applyPocoAudioFix(adbBin, parsed.serial || '');
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(result));
-      } catch (err) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: err.message }));
-      }
-    });
+    try {
+      const parsed = await readJsonBody(req);
+      const result = applyPocoAudioFix(getAdbBin(), parsed.serial || '');
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 500, { error: err.message });
+    }
     return true;
   }
 
   if (url.pathname === '/api/launch' && method === 'POST') {
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      try {
-        const config = body ? JSON.parse(body) : {};
-        const engineDir2 = join(rootDir, 'engine');
-        const exePath = existsSync(join(engineDir2, 'nova-cast.exe'))
-          ? join(engineDir2, 'nova-cast.exe')
-          : join(engineDir2, 'scrcpy.exe');
-
-        const customArgs = getGamingAudioArgs({
-          mode: config.mode || 'hyperos-gaming',
-          fps: config.fps || 120,
-          bitrate: config.bitrate || '16M'
-        });
-
-        // scrcpy needs --window-title without spaces causing arg split issues
-        const windowTitle = 'Nova Cast';
-        const finalArgs = [
-          `--window-title=${windowTitle}`,
-          '--window-width=720',
-          '--window-x=50',
-          '--window-y=50',
-          '--always-on-top',
-          ...customArgs
-        ];
-
-        if (config.serial) {
-          finalArgs.push('-s', config.serial);
-        }
-
-        if (activeMirrorProcess && !activeMirrorProcess.killed) {
-          try { activeMirrorProcess.kill(); } catch (e) {}
-        }
-
-        // Must run from engine dir so scrcpy finds scrcpy-server; windowsHide suppresses console popup
-        activeMirrorProcess = spawn(exePath, finalArgs, {
-          cwd: engineDir2,
-          detached: false,
-          stdio: 'ignore',
-          windowsHide: true
-        });
-
-        activeMirrorProcess.on('error', (err) => {
-          console.error('[Nova Cast] Launch error:', err.message);
-          activeMirrorProcess = null;
-        });
-
-        activeMirrorProcess.on('exit', (code) => {
-          console.log(`[Nova Cast] Process exited with code ${code}`);
-          activeMirrorProcess = null;
-        });
-
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, message: 'Nova Cast launched', args: finalArgs }));
-      } catch (err) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: err.message }));
+    try {
+      const config = await readJsonBody(req);
+      const devices = getAdbDevices();
+      if (!config.serial && devices.length === 0) {
+        sendJson(res, 400, { success: false, error: 'No device connected. Connect USB or Wi-Fi first.' });
+        return true;
       }
-    });
+
+      const engineDir2 = join(rootDir, 'engine');
+      const exePath = existsSync(join(engineDir2, 'nova-cast.exe'))
+        ? join(engineDir2, 'nova-cast.exe')
+        : join(engineDir2, 'scrcpy.exe');
+
+      const customArgs = getGamingAudioArgs({
+        mode: config.mode || 'hyperos-gaming',
+        fps: config.fps || 120,
+        bitrate: config.bitrate || '16M'
+      });
+
+      const finalArgs = [
+        '--window-title=Nova Cast',
+        '--window-width=720',
+        '--window-x=50',
+        '--window-y=50',
+        '--always-on-top',
+        ...customArgs
+      ];
+
+      if (config.serial) {
+        finalArgs.push('-s', config.serial);
+      }
+
+      if (activeMirrorProcess && !activeMirrorProcess.killed) {
+        try { activeMirrorProcess.kill(); } catch {}
+      }
+
+      let stderrBuf = '';
+      const proc = spawn(exePath, finalArgs, {
+        cwd: engineDir2,
+        detached: false,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true
+      });
+      activeMirrorProcess = proc;
+
+      proc.stderr.on('data', (chunk) => {
+        if (stderrBuf.length < 2000) stderrBuf += chunk.toString();
+      });
+
+      proc.on('error', (err) => {
+        stderrBuf += err.message;
+        if (activeMirrorProcess === proc) activeMirrorProcess = null;
+      });
+
+      proc.on('exit', () => {
+        if (activeMirrorProcess === proc) activeMirrorProcess = null;
+      });
+
+      // Wait briefly to catch immediate launch errors (bad flag, offline device, etc.)
+      const earlyFailure = await new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), 700);
+        proc.once('exit', (code) => {
+          clearTimeout(timer);
+          resolve({ code, stderr: stderrBuf.trim() });
+        });
+      });
+
+      if (earlyFailure) {
+        sendJson(res, 400, {
+          success: false,
+          error: earlyFailure.stderr || `Mirror process exited (code ${earlyFailure.code})`
+        });
+        return true;
+      }
+
+      sendJson(res, 200, { success: true, message: 'Nova Cast launched', args: finalArgs });
+    } catch (err) {
+      sendJson(res, 500, { success: false, error: err.message });
+    }
     return true;
   }
 
