@@ -2,7 +2,7 @@
 
 **An App By Hardik**
 
-Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mirroring and audio streaming, built on top of [Genymobile scrcpy](https://github.com/Genymobile/scrcpy) with a redesigned Light/Dark control deck, 1-click Wireless Cast, Sound On/Off toggle, and an automated **Xiaomi HyperOS / Poco X6 Pro In-Game Voice Chat Audio Fix**.
+Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mirroring and audio streaming,(https://github.com/Genymobile/scrcpy) with a redesigned Light/Dark control deck, 1-click Wireless Cast, Sound On/Off toggle, and an automated **Xiaomi HyperOS / In-Game Voice Chat Audio Fix**.
 
 ---
 
@@ -14,7 +14,8 @@ Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mir
   - 1-click **Switch USB to Wi-Fi** (`adb tcpip 5555`).
   - Direct **IP:Port** connection and **Android 11+ Wireless Debugging Pairing**.
   - Built-in `?` **Step-by-Step Setup Guide** inside the app.
-- **Poco X6 Pro / HyperOS Gaming Voice Fix:**
+- **
+- **HyperOS Gaming Voice Fix:**
   - Uses dual-stream playback capture (`--audio-source=playback --audio-dup`) + ADB shell permissions so **game audio**, **teammate voice**, and **microphone** stay active in BGMI, PUBG Mobile, Free Fire, and CODM.
 - **Flexible Quality & Sound Controls:**
   - **60 / 90 / 120 FPS** refresh rates.
@@ -55,4 +56,3 @@ Nova Cast is a zero-terminal Windows desktop app for high-FPS Android screen mir
 ## License & Attribution
 
 Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).
-Built using [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy) (Apache-2.0).
