@@ -717,9 +717,9 @@
           <div>
             <label class="field-label" for="fpsSelect">Refresh Rate</label>
             <select id="fpsSelect" class="select">
-              <option value="120" selected>120 FPS (Poco)</option>
+              <option value="120">120 FPS (High Heat)</option>
               <option value="90">90 FPS</option>
-              <option value="60">60 FPS</option>
+              <option value="60" selected>60 FPS (Balanced)</option>
             </select>
           </div>
           <div>
@@ -731,9 +731,9 @@
               <option value="2M">2 Mbps (Saver)</option>
               <option value="4M">4 Mbps (Low Latency)</option>
               <option value="6M">6 Mbps (Light)</option>
-              <option value="8M">8 Mbps (Balanced)</option>
+              <option value="8M" selected>8 Mbps (Balanced)</option>
               <option value="12M">12 Mbps (Standard)</option>
-              <option value="16M" selected>16 Mbps (Esports)</option>
+              <option value="16M">16 Mbps (Esports)</option>
               <option value="24M">24 Mbps (Ultra)</option>
             </select>
           </div>
@@ -750,7 +750,7 @@
 
       <details class="console-details" id="consoleDrawer">
         <summary class="console-summary">
-          <span id="latestStatusLine">[Nova Cast] Ready — connect Poco X6 Pro via USB or Wi-Fi.</span>
+          <span id="latestStatusLine">[Nova Cast] Ready — connect your device via USB or Wi-Fi.</span>
           <span>Activity Log ▾</span>
         </summary>
         <div id="consoleLog" class="console-panel">
@@ -789,7 +789,7 @@
         </select>
 
         <div id="pocoBadge" class="poco-chip hidden">
-          Poco X6 Pro Identified · HyperOS Fix Ready
+          Device Connected
         </div>
 
         <div id="panelUsb">
@@ -806,11 +806,21 @@
             <button id="btnWirelessConnect" class="btn btn-primary btn-sm" type="button">Connect</button>
           </div>
 
+          <div id="nearbyWifiBox" style="margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+              <span class="field-label" style="margin-bottom: 0;">Nearby on Wi-Fi</span>
+              <button id="btnWirelessHeal" class="btn btn-soft btn-sm" style="padding: 3px 8px; font-size: 0.7rem;" type="button" title="Restart ADB &amp; fix broken wireless connections">Auto-Heal ADB</button>
+            </div>
+            <div id="nearbyWifiList" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.72rem; color: var(--text-secondary);">
+              <span>Scanning same Wi-Fi...</span>
+            </div>
+          </div>
+
           <button id="btnWirelessDisconnect" class="btn btn-danger btn-sm btn-full hidden" style="margin-bottom: 10px;" type="button">
             Disconnect Wi-Fi Device
           </button>
 
-          <details style="font-size: 0.75rem; color: var(--text-secondary);">
+          <details id="pairDetails" style="font-size: 0.75rem; color: var(--text-secondary);">
             <summary style="cursor: pointer; color: var(--accent-soft-text); font-weight: 700;">First time? Pair via code</summary>
             <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
               <input id="pairEndpoint" class="input mono" type="text" placeholder="Pair IP:Port (192.168.1.42:37891)" aria-label="Pairing IP and Port">
@@ -831,7 +841,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
           </div>
           <div>
-            <div id="summaryDisplay" style="font-weight: 700;">120 FPS · 16 Mbps</div>
+            <div id="summaryDisplay" style="font-weight: 700;">60 FPS · 8 Mbps</div>
             <div style="font-size: 0.72rem; color: var(--text-secondary);">Always-on-top SDL Window</div>
           </div>
         </div>

@@ -8,7 +8,9 @@ import {
   enableWirelessFromUsb,
   connectWirelessDevice,
   pairWirelessDevice,
-  disconnectWirelessDevice
+  disconnectWirelessDevice,
+  discoverWirelessDevices,
+  healAdb
 } from '../lib/wireless.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -44,6 +46,25 @@ function readJsonBody(req) {
   });
 }
 
+const deviceNameCache = new Map();
+
+function getDeviceDisplayName(adbBin, serial, fallbackModel) {
+  if (deviceNameCache.has(serial)) return deviceNameCache.get(serial);
+  let name = fallbackModel;
+  try {
+    const out = execFileSync(
+      adbBin,
+      ['-s', serial, 'shell', 'getprop', 'ro.product.marketname'],
+      { encoding: 'utf8', timeout: 1200, windowsHide: true }
+    ).trim();
+    if (out) name = out;
+  } catch {
+    // Keep fallback model name if getprop times out
+  }
+  deviceNameCache.set(serial, name);
+  return name;
+}
+
 export function getAdbDevices() {
   const adbBin = getAdbBin();
   try {
@@ -58,17 +79,44 @@ export function getAdbDevices() {
         const deviceMatch = line.match(/device:(\S+)/);
         const model = modelMatch ? modelMatch[1].replace(/_/g, ' ') : (deviceMatch ? deviceMatch[1] : 'Android Device');
         const isPoco = /poco|2311drk|xiaomi/i.test(line);
-        const isWireless = /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(serial);
+        const isWireless = /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(serial) || /_adb-tls-connect\._tcp/i.test(serial);
         devices.push({
           serial,
           model,
+          name: getDeviceDisplayName(adbBin, serial, model),
           isPoco,
           isWireless,
           raw: line
         });
       }
     }
-    return devices;
+    const mdnsSerialsToDrop = new Set();
+    for (const dev of devices) {
+      if (!/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(dev.serial)) continue;
+      const mdnsMatches = devices.filter(
+        d => d.model === dev.model && /_adb-tls-connect\._tcp/i.test(d.serial)
+      );
+      if (mdnsMatches.length === 0) continue;
+      try {
+        const serialno = execFileSync(
+          adbBin,
+          ['-s', dev.serial, 'shell', 'getprop', 'ro.serialno'],
+          { encoding: 'utf8', timeout: 1500, windowsHide: true }
+        ).trim();
+        if (serialno) {
+          for (const m of mdnsMatches) {
+            if (m.serial.startsWith(`adb-${serialno}-`)) {
+              mdnsSerialsToDrop.add(m.serial);
+            }
+          }
+        }
+      } catch {
+        // Ignore timeout/offline errors and keep raw list
+      }
+    }
+    return mdnsSerialsToDrop.size > 0
+      ? devices.filter(d => !mdnsSerialsToDrop.has(d.serial))
+      : devices;
   } catch (err) {
     return [];
   }
@@ -117,14 +165,19 @@ export async function handleApiRequest(req, res) {
     try {
       const config = await readJsonBody(req);
       const safeSerial = validateAdbSerial(config.serial || '');
-      const fps = Number(config.fps || 120);
+      const fps = Number(config.fps || 60);
       if (!Number.isInteger(fps) || fps < 1 || fps > 240) {
         sendJson(res, 400, { success: false, error: 'FPS must be between 1 and 240' });
         return true;
       }
-      const bitrate = String(config.bitrate || '16M').trim();
+      const bitrate = String(config.bitrate || '8M').trim();
       if (!/^\d{1,5}[KM]$/i.test(bitrate)) {
         sendJson(res, 400, { success: false, error: 'Invalid bitrate format' });
+        return true;
+      }
+      const maxSize = config.maxSize === undefined ? 1280 : Number(config.maxSize);
+      if (!Number.isInteger(maxSize) || maxSize < 0 || maxSize > 4096) {
+        sendJson(res, 400, { success: false, error: 'Invalid maxSize value' });
         return true;
       }
 
@@ -143,6 +196,7 @@ export async function handleApiRequest(req, res) {
         mode: config.mode || 'hyperos-gaming',
         fps,
         bitrate,
+        maxSize,
         audioEnabled: config.audioEnabled !== false
       });
 
@@ -155,8 +209,9 @@ export async function handleApiRequest(req, res) {
         ...customArgs
       ];
 
-      if (safeSerial) {
-        finalArgs.push('-s', safeSerial);
+      const targetSerial = safeSerial || devices[0]?.serial;
+      if (targetSerial) {
+        finalArgs.push('-s', targetSerial);
       }
 
       if (activeMirrorProcess && !activeMirrorProcess.killed) {
@@ -172,6 +227,7 @@ export async function handleApiRequest(req, res) {
         windowsHide: true
       });
       activeMirrorProcess = proc;
+      proc.stdout.resume();
 
       proc.stderr.on('data', (chunk) => {
         if (stderrBuf.length < 2000) stderrBuf += chunk.toString();
@@ -188,11 +244,16 @@ export async function handleApiRequest(req, res) {
 
       // Wait briefly to catch immediate launch errors (bad flag, offline device, etc.)
       const earlyFailure = await new Promise((resolve) => {
-        const timer = setTimeout(() => resolve(null), 700);
-        proc.once('exit', (code) => {
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
-          resolve({ code, stderr: stderrBuf.trim() });
-        });
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(null), 700);
+        proc.once('exit', (code) => finish({ code, stderr: stderrBuf.trim() }));
+        proc.once('error', (err) => finish({ code: 1, stderr: (stderrBuf || err.message).trim() }));
       });
 
       if (earlyFailure) {
@@ -226,11 +287,31 @@ export async function handleApiRequest(req, res) {
       const body = await readJsonBody(req);
       const adbBin = getAdbBin();
       const result = body.endpoint
-        ? connectWirelessDevice(adbBin, body.endpoint)
+        ? await connectWirelessDevice(adbBin, body.endpoint)
         : await enableWirelessFromUsb(adbBin, body.serial || '');
       sendJson(res, 200, result);
     } catch (err) {
       sendJson(res, 400, { success: false, error: err.message });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/wireless/discover' && method === 'GET') {
+    const connected = new Set(getAdbDevices().map(d => d.serial));
+    const devices = discoverWirelessDevices(getAdbBin()).map(d => ({
+      ...d,
+      connected: connected.has(d.endpoint)
+    }));
+    sendJson(res, 200, { devices });
+    return true;
+  }
+
+  if (url.pathname === '/api/wireless/heal' && method === 'POST') {
+    try {
+      const result = await healAdb(getAdbBin());
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 500, { success: false, error: err.message });
     }
     return true;
   }

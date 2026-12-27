@@ -4,6 +4,9 @@ import { getGamingAudioArgs, getPocoPermissionCommands, validateAdbSerial } from
 
 export function testAudioFix() {
   const args = getGamingAudioArgs({ mode: 'hyperos-gaming' });
+  assert(args.includes('--max-fps=60'), 'Default FPS must be 60 to reduce device heat');
+  assert(args.includes('--video-bit-rate=8M'), 'Default bitrate must be 8M to reduce device heat');
+  assert(args.includes('--max-size=1280'), 'Default max-size must cap resolution at 1280 to reduce heat');
   assert(args.includes('--audio-source=playback'), 'Must use playback audio source');
   assert(args.includes('--audio-dup'), 'Must support audio-dup to maintain local sound');
   assert(!args.includes('--no-audio-playback=false'), 'Must not pass invalid boolean value flag');

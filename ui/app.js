@@ -30,6 +30,9 @@ const btnWirelessAuto = document.getElementById('btnWirelessAuto');
 const btnWirelessConnect = document.getElementById('btnWirelessConnect');
 const btnWirelessDisconnect = document.getElementById('btnWirelessDisconnect');
 const btnWirelessPair = document.getElementById('btnWirelessPair');
+const btnWirelessHeal = document.getElementById('btnWirelessHeal');
+const nearbyWifiList = document.getElementById('nearbyWifiList');
+const pairDetails = document.getElementById('pairDetails');
 const wirelessEndpoint = document.getElementById('wirelessEndpoint');
 const pairEndpoint = document.getElementById('pairEndpoint');
 const pairCode = document.getElementById('pairCode');
@@ -77,6 +80,7 @@ function setConnectionTab(mode) {
   tabWifi.setAttribute('aria-selected', String(isWifi));
   panelUsb.classList.toggle('hidden', isWifi);
   panelWifi.classList.toggle('hidden', !isWifi);
+  if (isWifi) refreshNearbyWifi();
 }
 
 tabUsb.addEventListener('click', () => setConnectionTab('usb'));
@@ -169,9 +173,17 @@ voiceModeToggle.addEventListener('change', (e) => {
   });
 });
 
-function syncDisconnectButton() {
+function syncDeviceUI() {
   const selectedOpt = deviceSelect.selectedOptions[0];
-  btnWirelessDisconnect.classList.toggle('hidden', !(selectedOpt && selectedOpt.dataset.wireless === '1'));
+  const isWireless = Boolean(selectedOpt && selectedOpt.dataset.wireless === '1');
+  btnWirelessDisconnect.classList.toggle('hidden', !isWireless);
+  const devName = selectedOpt?.dataset.name;
+  if (devName) {
+    pocoBadge.textContent = `${devName} Connected`;
+    pocoBadge.classList.remove('hidden');
+  } else {
+    pocoBadge.classList.add('hidden');
+  }
 }
 
 async function refreshStatus() {
@@ -190,16 +202,17 @@ async function refreshStatus() {
         const opt = document.createElement('option');
         opt.value = dev.serial;
         const transport = dev.isWireless ? 'Wi-Fi' : 'USB';
-        opt.textContent = `[${transport}] ${dev.model} (${dev.serial})`;
+        const displayName = dev.name || dev.model;
+        opt.textContent = `[${transport}] ${displayName} (${dev.serial})`;
         opt.dataset.wireless = dev.isWireless ? '1' : '0';
+        opt.dataset.name = displayName;
         deviceSelect.appendChild(opt);
       });
 
       if (previousSerial && data.devices.some(d => d.serial === previousSerial)) {
         deviceSelect.value = previousSerial;
       }
-      syncDisconnectButton();
-      pocoBadge.classList.toggle('hidden', !data.detectedPoco);
+      syncDeviceUI();
     } else {
       connectionStatus.className = 'status-pill status-offline';
       statusText.textContent = 'No Device Connected';
@@ -216,7 +229,7 @@ async function refreshStatus() {
   }
 }
 
-deviceSelect.addEventListener('change', syncDisconnectButton);
+deviceSelect.addEventListener('change', syncDeviceUI);
 
 btnFixPoco.addEventListener('click', async () => {
   const serial = deviceSelect.value;
@@ -263,9 +276,11 @@ async function launchMirroring() {
       btnStop.classList.remove('hidden');
     } else {
       log(`Launch failed: ${result.error || result.message}`, '#EF4444', 'Launch failed.');
+      await refreshStatus();
     }
   } catch (err) {
     log(`Launch error: ${err.message}`, '#EF4444', `Launch error: ${err.message}`);
+    await refreshStatus();
   }
 }
 
@@ -274,7 +289,7 @@ btnLaunch.addEventListener('click', launchMirroring);
 btnStop.addEventListener('click', async () => {
   try {
     await fetch('/api/stop', { method: 'POST' });
-    log('Mirroring stopped.', 'Mirroring stopped.');
+    log('Mirroring stopped.');
     btnLaunch.classList.remove('hidden');
     btnStop.classList.add('hidden');
   } catch (err) {
@@ -301,7 +316,7 @@ btnWirelessAuto.addEventListener('click', async () => {
       log(`Connected at ${result.endpoint}. You can unplug USB now.`, '#22C55E', `Wi-Fi connected: ${result.endpoint}`);
       await refreshStatus();
       deviceSelect.value = result.endpoint;
-      syncDisconnectButton();
+      syncDeviceUI();
     } else {
       log(`Wireless setup failed: ${result.error || result.output}`, '#EF4444', 'Wireless setup failed.');
     }
@@ -322,7 +337,7 @@ btnWirelessConnect.addEventListener('click', async () => {
       log(`Connected wirelessly to ${result.endpoint}.`, '#22C55E', `Wi-Fi connected: ${result.endpoint}`);
       await refreshStatus();
       deviceSelect.value = result.endpoint;
-      syncDisconnectButton();
+      syncDeviceUI();
     } else {
       log(`Connection failed: ${result.error || result.output}`, '#EF4444', 'Connection failed.');
     }
@@ -362,6 +377,83 @@ btnWirelessDisconnect.addEventListener('click', async () => {
   }
 });
 
+async function refreshNearbyWifi() {
+  if (!nearbyWifiList || panelWifi.classList.contains('hidden')) return;
+  try {
+    const res = await fetch('/api/wireless/discover');
+    const data = await res.json();
+    const list = data.devices || [];
+    nearbyWifiList.innerHTML = '';
+    if (list.length === 0) {
+      nearbyWifiList.textContent = 'No phone advertising Wireless Debugging on this Wi-Fi.';
+      return;
+    }
+    list.forEach(dev => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border:1px solid var(--border);border-radius:10px;background:var(--bg-input);';
+      const label = document.createElement('span');
+      label.className = 'mono';
+      label.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      label.textContent = dev.endpoint;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = dev.needsPair ? 'btn btn-soft btn-sm' : 'btn btn-primary btn-sm';
+      btn.style.cssText = 'padding:3px 8px;font-size:0.7rem;flex-shrink:0;';
+      if (dev.connected) {
+        btn.textContent = 'Mirror';
+        btn.addEventListener('click', async () => {
+          await refreshStatus();
+          deviceSelect.value = dev.endpoint;
+          syncDeviceUI();
+          launchMirroring();
+        });
+      } else if (dev.needsPair) {
+        btn.textContent = 'Pair';
+        btn.addEventListener('click', () => {
+          pairEndpoint.value = dev.endpoint;
+          pairDetails.open = true;
+          pairCode.focus();
+          log(`Enter the 6-digit code shown on phone for ${dev.endpoint}.`, '#F59E0B');
+        });
+      } else {
+        btn.textContent = 'Connect & Mirror';
+        btn.addEventListener('click', async () => {
+          wirelessEndpoint.value = dev.endpoint;
+          const result = await postWireless('/api/wireless/connect', { endpoint: dev.endpoint }, `Connecting to ${dev.endpoint}...`);
+          if (result.success) {
+            log(`Connected to ${result.endpoint}. Starting mirror...`, '#22C55E');
+            await refreshStatus();
+            deviceSelect.value = result.endpoint;
+            syncDeviceUI();
+            launchMirroring();
+          } else {
+            log(`Connect failed (first time? Pair once via code): ${result.error || result.output}`, '#EF4444');
+          }
+        });
+      }
+      row.appendChild(label);
+      row.appendChild(btn);
+      nearbyWifiList.appendChild(row);
+    });
+  } catch {
+    nearbyWifiList.textContent = 'Discovery unavailable.';
+  }
+}
+
+btnWirelessHeal.addEventListener('click', async () => {
+  try {
+    const result = await postWireless('/api/wireless/heal', {}, 'Auto-healing ADB wireless service...');
+    log(result.message || 'ADB healed.', result.success ? '#22C55E' : '#EF4444');
+    await refreshStatus();
+    await refreshNearbyWifi();
+  } catch (err) {
+    log(`Auto-heal error: ${err.message}`, '#EF4444');
+  }
+});
+
 updateSummary();
 refreshStatus();
-setInterval(refreshStatus, 3000);
+setInterval(() => {
+  refreshStatus();
+  refreshNearbyWifi();
+}, 3000);
